@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T21:13:18",
+  "generated_at": "2026-12-22T22:31:37",
   "configs": [
     {
       "config": "tier0_thr085",
@@ -100,7 +100,7 @@
       "coverage": 0.9693,
       "accuracy": 0.5216,
       "kappa": 0.3484,
-      "span_f1": 0.5032,
+      "span_f1": 0.3574,
       "cost_usd": 0.061937,
       "cost_per_1k": 0.002647,
       "per_category": {
@@ -143,7 +143,7 @@
       "coverage": 0.9606,
       "accuracy": 0.7536,
       "kappa": 0.5865,
-      "span_f1": 0.519,
+      "span_f1": 0.3599,
       "cost_usd": 0.12061,
       "cost_per_1k": 0.005155,
       "per_category": {
@@ -186,7 +186,7 @@
       "coverage": 0.9555,
       "accuracy": 0.7172,
       "kappa": 0.5287,
-      "span_f1": 0.532,
+      "span_f1": 0.363,
       "cost_usd": 0.170822,
       "cost_per_1k": 0.007302,
       "per_category": {

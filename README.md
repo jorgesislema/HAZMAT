@@ -37,8 +37,11 @@ severity. Cases with severity ≥ 4 are escalated to the human queue; everything
 | Eyes (human review) saved | 22,474 (96.1%) |
 | Escalated to human | 921 (3.9%) |
 | Cohen's kappa (pred vs gold) | 0.59 |
-| Span-F1 (IoU, Tier 1) | 0.52 |
+| Span-F1 (IoU, Tier 1) | 0.36 |
 | Lyber cost | $0.12061 (per 1k rows: $0.0052) |
+
+*Span-F1 is the mean IoU between the predicted span and the gold rationale spans, computed over **merged**
+intervals (overlapping/duplicated gold spans are fused first), so it is bounded in [0, 1].*
 
 Five configurations are evaluated and compared on the SHIELD screen (`tier0_thr070`, `tier0_thr085`,
 `tier0_1_thr070`, `tier0_1_thr085`, `tier0_1_thr095`).
