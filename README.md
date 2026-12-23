@@ -183,6 +183,22 @@ between train and test. Every file's SHA-256 is recorded in `data/datacard.json`
 
 ---
 
+## Roadmap (not done in this version)
+
+These are planned improvements. None of them is part of the reported numbers.
+
+- **Weak categories.** Threat detection is the weakest result (see *Honesty and limitations*). Next
+  version: look for additional public threat-labelled data and study whether adding it to the
+  **training split only** helps. The test split would stay untouched.
+- **Self-harm and extortion.** No public gold exists. We are investigating how to build a small,
+  clearly labelled synthetic set, with human review of a sample, to test that the hard rules fire.
+  It would stay marked `synthetic` and would never enter the reported metrics.
+- **Circularity.** Data written by a model must not be graded by the same model. Any future synthetic
+  set will be checked by people and kept out of the test split.
+- **Human check.** Replace the simulated Tier 2 with real reviewers to measure agreement.
+
+---
+
 ## Project layout
 
 ```
