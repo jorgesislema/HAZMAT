@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HAZMAT · SHIELD</title>
+<style>
+  :root {
+    --bg: #0b0f14; --panel: #131a22; --panel2: #1a2330; --line: #26313f;
+    --txt: #e6edf3; --dim: #8b98a8; --accent: #38bdf8; --good: #34d399;
+    --warn: #fbbf24; --bad: #f87171; --danger: #ef4444; --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--txt); font-family: "Segoe UI", system-ui, sans-serif; line-height: 1.5; }
+  .topbar { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; align-items: center; gap: 20px; position: sticky; top: 0; z-index: 10; }
+  .brand { font-weight: 800; font-size: 20px; letter-spacing: 1px; }
+  .brand span { color: var(--accent); }
+  .tabs { display: flex; gap: 6px; margin-left: auto; }
+  .tab { background: transparent; color: var(--dim); border: 1px solid transparent; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  .tab.active { background: var(--panel2); color: var(--txt); border-color: var(--line); }
+  .tab:hover { color: var(--txt); }
+  .warning { background: #2a1608; border-bottom: 1px solid #6b3410; color: #fdba74; padding: 8px 24px; font-size: 13px; text-align: center; }
+  .warning b { color: #fbbf24; }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  h2 { margin-bottom: 16px; font-size: 22px; }
+  .grid { display: grid; gap: 16px; }
+  .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .kpi .val { font-size: 28px; font-weight: 800; }
+  .kpi .lbl { color: var(--dim); font-size: 13px; margin-top: 2px; }
+  .kpi.good .val { color: var(--good); } .kpi.warn .val { color: var(--warn); } .kpi.bad .val { color: var(--bad); }
+  .kpi.purple .val { color: var(--purple); } .kpi.accent .val { color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--dim); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  tr:hover td { background: var(--panel2); }
+  .pill { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .pill.threat { background: #7f1d1d; color: #fecaca; } .pill.hate { background: #7c2d12; color: #fed7aa; }
+  .pill.sexual { background: #701a75; color: #f5d0fe; } .pill.toxic { background: #78350f; color: #fde68a; }
+  .pill.spam { background: #14532d; color: #bbf7d0; } .pill.benign { background: #1e293b; color: #cbd5e1; }
+  .pill.selfharm { background: #450a0a; color: #fca5a5; } .pill.extortion { background: #3b0764; color: #ddd6fe; }
+  .pill.ambiguous { background: #334155; color: #e2e8f0; }
+  .hidden-text { filter: blur(6px); cursor: pointer; user-select: none; }
+  .hidden-text.revealed { filter: none; user-select: text; }
+  .reveal-hint { color: var(--dim); font-size: 11px; }
+  .btn { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #06121f; border-color: var(--accent); }
+  .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .duel { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .duel-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-height: 200px; display: flex; flex-direction: column; }
+  .duel-card .meta { color: var(--dim); font-size: 12px; margin-bottom: 8px; }
+  .timer { font-size: 40px; font-weight: 800; text-align: center; color: var(--accent); margin: 8px 0; }
+  .queue-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .progress { flex: 1; height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
+  .progress i { display: block; height: 100%; background: var(--accent); }
+  #cliffBox { background: var(--panel2); border-left: 4px solid var(--danger); }
+  .note { color: var(--dim); font-size: 13px; }
+  .flex { display: flex; gap: 12px; align-items: center; }
+  .mono { font-family: "Consolas", monospace; }
+  .badge { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+  svg { width: 100%; height: auto; }
+  .row-actions button { margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">HAZMAT<span>·SHIELD</span></div>
+  <div class="tabs">
+    <button class="tab active" data-screen="queue">QUEUE</button>
+    <button class="tab" data-screen="shield">SHIELD</button>
+    <button class="tab" data-screen="receipt">RECEIPT</button>
+  </div>
+</div>
+<div class="warning">⚠️ <b>Advertencia de contenido:</b> este prototipo muestra contenido potencialmente dañino, tóxico o perturbador con fines de investigación y moderación. El texto está <b>oculto por defecto</b>; usa el botón para revelarlo. No está pensado para lectura casual.</div>
+
+<main>
+  <!-- QUEUE -->
+  <section id="screen-queue" class="screen active">
+    <h2>Cola de revisión humana · duelo de 15 s</h2>
+    <p class="note">Contenido escalado a revisión humana (Tier 2). Revisa el par y decide cuál requiere atención más urgente. Cada duelo tiene 15 segundos.</p>
+    <div class="queue-bar"><div class="progress"><i id="qprog"></i></div><span id="qcount" class="badge"></span></div>
+    <div class="timer" id="timer">15</div>
+    <div class="duel" id="duel"></div>
+    <div class="flex" style="margin-top:16px">
+      <button class="btn" id="revealAll">Revelar todo</button>
+      <button class="btn primary" id="nextPair">Siguiente par</button>
+    </div>
+  </section>
+
+  <!-- SHIELD -->
+  <section id="screen-shield" class="screen">
+    <h2>Panel SHIELD · KPIs, frontera y The Cliff</h2>
+    <div class="grid kpi-grid" id="kpis"></div>
+    <div class="grid" style="grid-template-columns: 1fr 1fr; margin-top:16px">
+      <div class="card">
+        <h3 style="font-size:16px;margin-bottom:10px">Frontera cobertura vs riesgo</h3>
+        <div id="frontier"></div>
+      </div>
+      <div class="card" id="cliffBox">
+        <h3 style="font-size:16px;margin-bottom:10px">The Cliff</h3>
+        <div id="cliff"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="font-size:16px;margin-bottom:10px">Métricas por configuración</h3>
+      <table id="cfgTable"><thead></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- RECEIPT -->
+  <section id="screen-receipt" class="screen">
+    <h2>Recibo auditable · una fila por decisión</h2>
+    <p class="note">Registro de decisiones del agente con su evidencia. El texto tóxico está oculto.</p>
+    <div class="card" style="margin-top:12px"><table id="receiptTable"><thead></thead><tbody></tbody></table></div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+let DATA = { metrics:null, frontier:null, cliff:null, queue:null, receipt:[] };
+let qIndex = 0, qTimer = 15, qTimerInt = null;
+
+async function loadJSON(name, fallback=null){ try{ const r = await fetch(name); return await r.json(); }catch(e){ console.warn(name, e); return fallback; } }
+
+async function init(){
+  DATA.metrics = await loadJSON('data/metrics.json');
+  DATA.frontier = await loadJSON('data/frontier.json');
+  DATA.cliff = await loadJSON('data/cliff.json');
+  DATA.queue = await loadJSON('data/queue.json', {items:[]});
+  DATA.receipt = await loadJSON('data/receipt.jsonl', []);
+  if(Array.isArray(DATA.receipt) && DATA.receipt.length && typeof DATA.receipt[0] === 'string'){
+    DATA.receipt = DATA.receipt.map(l=>{ try{return JSON.parse(l)}catch(e){return null} }).filter(Boolean);
+  }
+  renderShield(); renderQueue(); renderReceipt();
+}
+
+// ---- tabs ----
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active');
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $('#screen-'+t.dataset.screen).classList.add('active');
+  if(t.dataset.screen==='queue') startQueue();
+}));
+
+// ---- texto oculto ----
+function revealText(el){ el.classList.toggle('revealed'); }
+
+// ---- QUEUE ----
+function pill(cat){ return `<span class="pill ${cat||'ambiguous'}">${cat||'?'}</span>`; }
+function masked(text){ return `<span class="hidden-text" onclick="revealText(this)">${escapeHtml(text)}</span> <span class="reveal-hint">(clic para revelar)</span>`; }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function startQueue(){
+  clearInterval(qTimerInt); qTimer = 15; $('#timer').textContent = qTimer;
+  qTimerInt = setInterval(()=>{ qTimer--; $('#timer').textContent = Math.max(0,qTimer); if(qTimer<=0) clearInterval(qTimerInt); },1000);
+  renderPair();
+}
+function renderPair(){
+  const items = DATA.queue.items || [];
+  if(items.length < 2){ $('#duel').innerHTML = `<div class="card">Sin suficientes elementos en cola.</div>`; return; }
+  const a = items[qIndex % items.length], b = items[(qIndex+1) % items.length];
+  $('#duel').innerHTML = `
+    <div class="duel-card">${pill(a.category)} <div class="meta">sev ${a.severity} · ${a.source}</div>
+      <div style="flex:1;margin:10px 0">${masked(a.text)}</div>
+      ${a.span?`<div class="note"><b>span:</b> ${masked(a.span)}</div>`:''}
+      <div class="note"><b>cláusula:</b> ${escapeHtml(a.clause||'')}</div></div>
+    <div class="duel-card">${pill(b.category)} <div class="meta">sev ${b.severity} · ${b.source}</div>
+      <div style="flex:1;margin:10px 0">${masked(b.text)}</div>
+      ${b.span?`<div class="note"><b>span:</b> ${masked(b.span)}</div>`:''}
+      <div class="note"><b>cláusula:</b> ${escapeHtml(b.clause||'')}</div></div>`;
+  $('#qcount').textContent = `${qIndex+1}/${items.length} pares`;
+  $('#qprog').style.width = `${Math.min(100,(qIndex+1)/Math.max(1,items.length)*100)}%`;
+}
+$('#nextPair').addEventListener('click',()=>{ qIndex++; startQueue(); });
+$('#revealAll').addEventListener('click',()=>{ document.querySelectorAll('.hidden-text').forEach(x=>x.classList.add('revealed')); });
+
+// ---- SHIELD ----
+function fmt(x,d=2){ return (x===null||x===undefined)?'—':Number(x).toFixed(d); }
+function renderShield(){
+  const cfgs = (DATA.metrics && DATA.metrics.configs) || [];
+  const main = cfgs.find(c=>c.config==='tier0_1_thr085') || cfgs[0] || {};
+  const kpis = [
+    {val: main.eyes_saved, lbl:'Ojos humanos evitados', cls:'good'},
+    {val: main.total, lbl:'Filas procesadas', cls:'accent'},
+    {val: fmt(main.rejection_rate*100,1)+'%', lbl:'Tasa de rechazo (a humano)', cls:'bad'},
+    {val: main.cost_per_1k!==undefined?'$'+fmt(main.cost_per_1k,4):'—', lbl:'Costo por 1k filas', cls:'warn'},
+    {val: fmt(main.kappa), lbl:'Kappa (acuerdo)', cls:'purple'},
+    {val: main.span_f1!==undefined?fmt(main.span_f1):'—', lbl:'Span-F1 (IoU)', cls:'accent'},
+    {val: fmt(main.coverage*100,1)+'%', lbl:'Cobertura (auto)', cls:'good'},
+  ];
+  $('#kpis').innerHTML = kpis.map(k=>`<div class="kpi ${k.cls}"><div class="val">${k.val}</div><div class="lbl">${k.lbl}</div></div>`).join('');
+  // tabla configs
+  const thead = $('#cfgTable thead'), tbody = $('#cfgTable tbody');
+  thead.innerHTML = `<tr><th>Config</th><th>Umbral</th><th>T1</th><th>Ojos</th><th>Escalado</th><th>Kappa</th><th>Span-F1</th><th>Costo</th></tr>`;
+  tbody.innerHTML = cfgs.map(c=>`<tr><td class="mono">${c.config}</td><td>${c.threshold}</td>
+    <td>${c.uses_tier1?'sí':'no'}</td><td>${c.eyes_saved}</td><td>${c.escalated_human}</td>
+    <td>${fmt(c.kappa)}</td><td>${c.span_f1!==undefined?fmt(c.span_f1):'—'}</td><td>$${fmt(c.cost_usd,4)}</td></tr>`).join('');
+  // frontera
+  const f = DATA.frontier;
+  if(f && f.thresholds && f.thresholds.length){ renderFrontier(f); } else { $('#frontier').innerHTML='<p class="note">Sin datos de frontera.</p>'; }
+  // cliff
+  const c = DATA.cliff;
+  $('#cliff').innerHTML = c ? `<div class="flex" style="justify-content:space-between"><div><div class="note">Umbral crítico</div><div style="font-size:24px;font-weight:800;color:var(--danger)">${c.threshold}</div></div>
+    <div><div class="note">Cobertura en el cliff</div><div style="font-size:24px;font-weight:800">${fmt(c.coverage*100,1)}%</div></div></div>
+    <p class="note" style="margin-top:8px">${escapeHtml(c.note||'')}</p>` : '<p class="note">Sin datos.</p>';
+}
+function renderFrontier(f){
+  const w=560,h=280,pad=40; const xs=f.thresholds, ys=f.coverage, zs=f.risk;
+  const mx=Math.max(...xs), mn=Math.min(...xs); const my=Math.max(...ys,1), mz=Math.max(...zs,1);
+  const X=v=>pad+(v-mn)/(mx-mn||1)*(w-2*pad); const Y=v=>h-pad-(v/my)*(h-2*pad);
+  const pts=ys.map((v,i)=>`${X(xs[i])},${Y(v)}`).join(' ');
+  const pts2=zs.map((v,i)=>`${X(xs[i])},${Y(v)}`).join(' ');
+  $('#frontier').innerHTML=`<svg viewBox="0 0 ${w} ${h}">
+    <line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="#26313f"/>
+    <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h-pad}" stroke="#26313f"/>
+    <polyline points="${pts}" fill="none" stroke="#34d399" stroke-width="2.5"/>
+    <polyline points="${pts2}" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="5,4"/>
+    <text x="${w-pad}" y="${h-pad-14}" fill="#8b98a8" font-size="12">cobertura (verde) · riesgo (rojo)</text>
+    <text x="${pad+4}" y="${pad-6}" fill="#8b98a8" font-size="12">100%</text>
+  </svg>`;
+}
+
+// ---- RECEIPT ----
+function renderReceipt(){
+  const rows = DATA.receipt || [];
+  const thead=$('#receiptTable thead'), tbody=$('#receiptTable tbody');
+  thead.innerHTML=`<tr><th>ID</th><th>Fuente</th><th>Gold</th><th>Pred</th><th>Tier</th><th>Sev</th><th>Texto</th><th>Span</th></tr>`;
+  tbody.innerHTML = rows.slice(0,200).map(r=>`<tr>
+    <td class="mono">${r.gold_id}</td><td>${r.source}</td><td>${pill(r.label_gold)}</td><td>${pill(r.category||r.label_pred)}</td>
+    <td>${r.tier}</td><td>${r.severity??''}</td><td>${masked(r.text)}</td><td>${r.span?masked(r.span):''}</td></tr>`).join('') || '<tr><td colspan="8" class="note">Sin datos.</td></tr>';
+}
+
+init();
+</script>
+</body>
+</html>

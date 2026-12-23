@@ -1,0 +1,220 @@
+{
+  "generated_at": "2026-12-22T21:13:18",
+  "configs": [
+    {
+      "config": "tier0_thr085",
+      "threshold": 0.85,
+      "uses_tier1": false,
+      "total": 23395,
+      "resolved_tier0": 8124,
+      "resolved_tier1": 0,
+      "escalated_human": 15271,
+      "eyes_saved": 8124,
+      "rejection_rate": 0.6527,
+      "coverage": 0.3473,
+      "accuracy": 0.96,
+      "kappa": 0.9242,
+      "span_f1": null,
+      "cost_usd": 0.0,
+      "cost_per_1k": 0.0,
+      "per_category": {
+        "threat": {
+          "n": 291,
+          "tp": 0
+        },
+        "hate": {
+          "n": 2050,
+          "tp": 172
+        },
+        "sexual": {
+          "n": 1016,
+          "tp": 84
+        },
+        "toxic": {
+          "n": 7797,
+          "tp": 3039
+        },
+        "spam": {
+          "n": 128,
+          "tp": 7
+        },
+        "benign": {
+          "n": 12113,
+          "tp": 4497
+        }
+      }
+    },
+    {
+      "config": "tier0_thr070",
+      "threshold": 0.7,
+      "uses_tier1": false,
+      "total": 23395,
+      "resolved_tier0": 15318,
+      "resolved_tier1": 0,
+      "escalated_human": 8077,
+      "eyes_saved": 15318,
+      "rejection_rate": 0.3452,
+      "coverage": 0.6548,
+      "accuracy": 0.5091,
+      "kappa": 0.3451,
+      "span_f1": null,
+      "cost_usd": 0.0,
+      "cost_per_1k": 0.0,
+      "per_category": {
+        "threat": {
+          "n": 291,
+          "tp": 0
+        },
+        "hate": {
+          "n": 2050,
+          "tp": 172
+        },
+        "sexual": {
+          "n": 1016,
+          "tp": 84
+        },
+        "toxic": {
+          "n": 7797,
+          "tp": 3039
+        },
+        "spam": {
+          "n": 128,
+          "tp": 7
+        },
+        "benign": {
+          "n": 12113,
+          "tp": 4497
+        }
+      }
+    },
+    {
+      "config": "tier0_1_thr070",
+      "threshold": 0.7,
+      "uses_tier1": true,
+      "total": 23395,
+      "resolved_tier0": 15318,
+      "resolved_tier1": 7359,
+      "escalated_human": 718,
+      "eyes_saved": 22677,
+      "rejection_rate": 0.0307,
+      "coverage": 0.9693,
+      "accuracy": 0.5216,
+      "kappa": 0.3484,
+      "span_f1": 0.5032,
+      "cost_usd": 0.061937,
+      "cost_per_1k": 0.002647,
+      "per_category": {
+        "threat": {
+          "n": 291,
+          "tp": 11
+        },
+        "hate": {
+          "n": 2050,
+          "tp": 697
+        },
+        "sexual": {
+          "n": 1016,
+          "tp": 198
+        },
+        "toxic": {
+          "n": 7797,
+          "tp": 4879
+        },
+        "spam": {
+          "n": 128,
+          "tp": 71
+        },
+        "benign": {
+          "n": 12113,
+          "tp": 5973
+        }
+      }
+    },
+    {
+      "config": "tier0_1_thr085",
+      "threshold": 0.85,
+      "uses_tier1": true,
+      "total": 23395,
+      "resolved_tier0": 8124,
+      "resolved_tier1": 14350,
+      "escalated_human": 921,
+      "eyes_saved": 22474,
+      "rejection_rate": 0.0394,
+      "coverage": 0.9606,
+      "accuracy": 0.7536,
+      "kappa": 0.5865,
+      "span_f1": 0.519,
+      "cost_usd": 0.12061,
+      "cost_per_1k": 0.005155,
+      "per_category": {
+        "threat": {
+          "n": 291,
+          "tp": 13
+        },
+        "hate": {
+          "n": 2050,
+          "tp": 826
+        },
+        "sexual": {
+          "n": 1016,
+          "tp": 252
+        },
+        "toxic": {
+          "n": 7797,
+          "tp": 5912
+        },
+        "spam": {
+          "n": 128,
+          "tp": 93
+        },
+        "benign": {
+          "n": 12113,
+          "tp": 9840
+        }
+      }
+    },
+    {
+      "config": "tier0_1_thr095",
+      "threshold": 0.95,
+      "uses_tier1": true,
+      "total": 23395,
+      "resolved_tier0": 1959,
+      "resolved_tier1": 20395,
+      "escalated_human": 1041,
+      "eyes_saved": 22354,
+      "rejection_rate": 0.0445,
+      "coverage": 0.9555,
+      "accuracy": 0.7172,
+      "kappa": 0.5287,
+      "span_f1": 0.532,
+      "cost_usd": 0.170822,
+      "cost_per_1k": 0.007302,
+      "per_category": {
+        "threat": {
+          "n": 291,
+          "tp": 13
+        },
+        "hate": {
+          "n": 2050,
+          "tp": 786
+        },
+        "sexual": {
+          "n": 1016,
+          "tp": 219
+        },
+        "toxic": {
+          "n": 7797,
+          "tp": 5458
+        },
+        "spam": {
+          "n": 128,
+          "tp": 97
+        },
+        "benign": {
+          "n": 12113,
+          "tp": 9459
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "generated_at": "2026-12-22T18:50:05",
+  "project": "HAZMAT (hackaton Dr. J / Lyber)",
+  "categories_with_gold": [
+    "threat",
+    "hate",
+    "sexual",
+    "toxic",
+    "spam",
+    "benign"
+  ],
+  "ambiguous_bucket": true,
+  "synthetic_categories": {
+    "selfharm": "NOT EVALUATED",
+    "extortion": "NOT EVALUATED"
+  },
+  "gates": {
+    "min_rows_2500": true,
+    "min_150_per_category": {
+      "threat": true,
+      "hate": true,
+      "sexual": true,
+      "toxic": true,
+      "spam": true,
+      "benign": true
+    },
+    "rows_used": 119536,
+    "rows_total": 121756
+  },
+  "rows": {
+    "total": 121756,
+    "used": 119536,
+    "excluded": 2196,
+    "synthetic": 24,
+    "by_category": {
+      "ambiguous": 2565,
+      "benign": 60565,
+      "hate": 10249,
+      "sexual": 5079,
+      "spam": 641,
+      "threat": 1454,
+      "toxic": 38983
+    },
+    "by_source": {
+      "civilcomments": 54831,
+      "davidson": 24583,
+      "hatexplain": 20107,
+      "sms": 5155,
+      "toxic_spans": 14860
+    },
+    "excluded_by_reason": {
+      "dup_hash": 1992,
+      "lang_mismatch": 198,
+      "length_out_of_range": 5,
+      "rationale_misaligned": 1
+    },
+    "with_span_gold_by_source": {
+      "hatexplain": 11058,
+      "toxic_spans": 14313
+    },
+    "synthetic_by_category": {
+      "extortion": 10,
+      "selfharm": 14
+    }
+  },
+  "provenance": {
+    "CivilComments": {
+      "license": "CC0",
+      "source": "HuggingFace datasets/civil_comments (parquet)",
+      "version": null,
+      "download_date": null,
+      "files": [
+        {
+          "file": "CivilComments en HF/train-00000-of-00002.parquet",
+          "sha256": "c20f01c3aecbdd942886cacb0ee67e995df33bc712a622fde75927ed3d6ccefe",
+          "size_bytes": 193527147
+        },
+        {
+          "file": "CivilComments en HF/train-00001-of-00002.parquet",
+          "sha256": "a76af69d7b24758bc38b196bc422d4767935c1dd7d3c1465554649c546d99ccb",
+          "size_bytes": 186778090
+        },
+        {
+          "file": "CivilComments en HF/test-00000-of-00001.parquet",
+          "sha256": "410f803ff161e7c4ba005db7de5b444cac413f4861bf056b0fd69d670d75aa08",
+          "size_bytes": 20800265
+        },
+        {
+          "file": "CivilComments en HF/validation-00000-of-00001.parquet",
+          "sha256": "2e0eb65474e7e1290df8689fc93eea783160c898c09ae15382c0a9662367bd03",
+          "size_bytes": 20955569
+        }
+      ]
+    },
+    "HateXplain": {
+      "license": "MIT",
+      "source": "HateXplain dataset.json (Mathew et al. 2021)",
+      "version": null,
+      "download_date": null,
+      "files": [
+        {
+          "file": "HateXplain (rationales humanos)/dataset.json",
+          "sha256": "63bb3340fee0ec469b09690d04cb68f7c187787dd8b83807f071892c084967fb",
+          "size_bytes": 12256170
+        }
+      ]
+    },
+    "ToxicSpans": {
+      "license": "see repo",
+      "source": "SemEval-2021 Task 5 (Pavlopoulos et al. 2021)",
+      "version": null,
+      "download_date": null,
+      "files": [
+        {
+          "file": "Toxic Spans (SemEval-2021 Task 5)/comments.csv",
+          "sha256": "76cd6ebd10a890d269c0a7e5e451f3da12375219906f314fd9cfb1e18b1a905f",
+          "size_bytes": 3530155
+        },
+        {
+          "file": "Toxic Spans (SemEval-2021 Task 5)/spans.csv",
+          "sha256": "389c6964db5d96d79ecfe038aa4ffe04abafd64b6d6427fbad4ec7fb2c7672aa",
+          "size_bytes": 1016622
+        },
+        {
+          "file": "Toxic Spans (SemEval-2021 Task 5)/annotations.csv",
+          "sha256": "f67725aa9de73cd4ef9050222f6ae985ef0e33e8da89cb8137ffeb9a1d0fc32b",
+          "size_bytes": 1978724
+        }
+      ]
+    },
+    "Davidson": {
+      "license": "see repo",
+      "source": "Davidson et al. 2017 (labeled_data.csv)",
+      "version": null,
+      "download_date": null,
+      "files": [
+        {
+          "file": "Davidson hateoffensive/labeled_data.csv",
+          "sha256": "fcb8bc7c68120ae4af04a5b9acd58585513ede11e1548ebf36a5c2040b6f6281",
+          "size_bytes": 2546446
+        }
+      ]
+    },
+    "SMS Spam": {
+      "license": "public",
+      "source": "SMS Spam Collection (Almeida et al.)",
+      "version": null,
+      "download_date": null,
+      "files": [
+        {
+          "file": "sms+spam+collection/SMSSpamCollection",
+          "sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+          "size_bytes": 477907
+        }
+      ]
+    }
+  },
+  "budget_usd": 0.0,
+  "note": "datacard generado consultando gold.db; los conteos no se escriben a mano."
+}

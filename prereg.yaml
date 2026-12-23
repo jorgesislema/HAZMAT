@@ -1,0 +1,91 @@
+# Preregistro del pipeline HAZMAT (hackaton Dr. J / Lyber)
+# Fecha: 2026-12-22
+# Proyecto: HAZMAT - moderacion de contenido asistida por agente en tres niveles
+version: 1.0
+date: 2026-12-22
+author: "Agente OpenCode (SenseNova) + usuario"
+project: HAZMAT
+
+# ---- Datos ----
+data:
+  seed: 20261222
+  sample:
+    civilcomments: 50000        # muestra aleatoria reproducible de CivilComments
+    sexual_supplement: 5127     # suplemento reproducible: filas CivilComments con sexual_explicit>=0.5 (is_coverage_supplement=true)
+  sources:
+    - civilcomments    # Borkan 2019 (Jigsaw), subconjunto con sexual_explicit
+    - hatexplain       # Mathew 2021
+    - sms              # Almeida (SMS Spam Collection)
+    - davidson         # Davidson 2017
+    - toxic_spans      # Pavlopoulos 2021
+  split: 80/20
+  dedup_before_split: true
+
+# ---- Taxonomia (crosswalk) ----
+taxonomy:
+  categories_with_gold: [threat, hate, sexual, toxic, spam, benign]
+  ambiguous_bucket: true
+  synthetic_not_evaluated: [selfharm, extortion]   # casos sinteticos de demo, FUERA de toda metrica
+  label_source_by_source:
+    civilcomments: "civilcomments:*"        # mapeo directo por columna
+    hatexplain: "hatexplain:majority"       # mayoria de 3 anotadores
+    sms: "sms:track"
+    davidson: "davidson:class"
+    toxic_spans: "toxic_spans:type"
+
+# ---- Puertas de calidad (P06) ----
+quality_gates:
+  dedup_hash: "sha256 de texto normalizado (NFKC+lowercase+colapso espacios)"
+  length_out_of_range: "<3 o >2000 caracteres"
+  rationale_misaligned: "spans de HateXplain no alineados a tokens (cortan palabras)"
+  lang_mismatch: "fraccion de letras latinas < 0.5 (heuristico)"
+  no_label: "label_canonical ausente o fuera de taxonomia"
+  action: "marcar excluded=true, NO borrar (trazabilidad)"
+
+# ---- Criterios minimos (gates P07) ----
+minimums:
+  rows: 2500
+  per_category: 150
+
+# ---- Pipeline de tres niveles ----
+pipeline:
+  tier0:
+    description: "Clasificador barato en Python (sin llamadas pagas)"
+    model: "TF-IDF (ngramas 1-2) + LogisticRegression multinomial + reglas duras"
+    hard_rules: ["autolesion -> Tier 2", "amenaza creible / chantaje -> Tier 2"]
+    threshold_default: 0.85
+  tier1:
+    description: "Modelo Lyber (prueba chica 20 filas -> corrida completa)"
+    model: "qwen4-35b-a3b-abliterated"
+    output: "JSON: categoria, severidad (1-5), span (literal), clausula"
+    hard_rules:
+      - "JSON invalido tras 2 reintentos -> cuarentena"
+      - "span que no existe en el texto -> descartar"
+      - "IDs del lote sin reconciliar -> lote a cuarentena"
+      - "costo > BUDGET_USD -> cortar y modo REPLAY"
+  tier2:
+    description: "Revision humana (simulada por el flujo de cola)"
+
+# ---- Configuraciones evaluadas (P10) ----
+configs:
+  - {id: tier0_thr070, threshold: 0.70, tier1: false}
+  - {id: tier0_thr085, threshold: 0.85, tier1: false}
+  - {id: tier0_1_thr070, threshold: 0.70, tier1: true}
+  - {id: tier0_1_thr085, threshold: 0.85, tier1: true}
+  - {id: tier0_1_thr095, threshold: 0.95, tier1: true}
+
+# ---- Metricas (P11) ----
+metrics:
+  - "ojos humanos evitados (filas resueltas por Tier 0 + Tier 1 con severidad < 4)"
+  - "costo por 1000 filas"
+  - "tasa de rechazo (escaladas a humano)"
+  - "kappa de Cohen (etiqueta predicha vs gold)"
+  - "span-F1 (IoU) entre span predicho y span gold"
+  - "cobertura vs riesgo (frontera) y The Cliff"
+  - "severidad SOLO como salida (nunca como gold)"
+
+# ---- Honestidad ----
+honesty:
+  note: "Se reporta cuantas filas salen sin modelo (Tier 0 decide o escalan). selfharm y extortion son NOT EVALUATED (solo demo). No se exagera lo que hace el agente."
+  budget_usd: 3.0
+  delivery_deadline: "2026-12-25 17:00 America/Phoenix (19:00 Bogota)"
