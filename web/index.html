@@ -81,6 +81,13 @@
   tr.review-row { cursor: pointer; }
   tr.review-row:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
   .state-select { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
+  .dropzone { border: 2px dashed var(--line); border-radius: 14px; padding: 28px; text-align: center; background: var(--panel); transition: border-color .15s, background .15s; }
+  .dropzone.over { border-color: var(--accent); background: var(--panel2); }
+  .try-progress { height: 16px; border-radius: 8px; }
+  .try-progress i { border-radius: 8px; transition: width .2s ease; }
+  .cols-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 10px 0; }
+  .cols-grid label.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); font-weight: 600; }
+  .cols-grid select { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 180px; }
   .progress { flex: 1; height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--accent); }
   #cliffBox { background: var(--panel2); border-left: 4px solid var(--danger); }
@@ -103,6 +110,7 @@
     <button class="tab active" data-screen="queue">QUEUE</button>
     <button class="tab" data-screen="shield">SHIELD</button>
     <button class="tab" data-screen="receipt">RECEIPT</button>
+    <button class="tab" data-screen="try" data-i18n="tabTry">PRUEBA</button>
   </div>
 </div>
 <div class="warning" id="contentWarning">⚠️ <b>Advertencia de contenido:</b> este prototipo muestra contenido potencialmente dañino, tóxico o perturbador con fines de investigación y moderación. El texto está <b>oculto por defecto</b>; usa el botón para revelarlo. No está pensado para lectura casual.</div>
@@ -182,6 +190,63 @@
     <p class="note" data-i18n="receiptNote">Registro de decisiones del agente con su evidencia. El texto tóxico está oculto.</p>
     <div class="card" style="margin-top:12px"><table id="receiptTable"><thead></thead><tbody></tbody></table></div>
   </section>
+
+  <!-- PRUEBA (P12B) -->
+  <section id="screen-try" class="screen">
+    <h2 data-i18n="tryTitle">Prueba con tus datos</h2>
+    <p class="note" data-i18n="tryNote">Sube un CSV, TSV o Parquet y velo pasar por el pipeline (Nivel 0 en tu navegador; Nivel 1 opcional con ayudante local).</p>
+    <p class="note" style="font-weight:700;color:var(--good)" data-i18n="tryLocal">Tus datos no salen de tu equipo: el archivo se lee dentro del navegador.</p>
+
+    <div id="dropZone" class="dropzone">
+      <p data-i18n="tryDrop">Arrastra tu archivo aquí (CSV, TSV o Parquet)</p>
+      <label class="btn primary" style="cursor:pointer;display:inline-block"><span data-i18n="tryChoose">Elegir archivo</span><input type="file" id="tryFile" accept=".csv,.tsv,.parquet" style="display:none"></label>
+      <p class="note" style="margin-top:10px" data-i18n="tryLimit">Máx. 20 MB y 5.000 filas (si hay más, se usan las primeras 5.000 y se avisa).</p>
+      <p class="note"><a href="ejemplo_prueba.csv" download data-i18n="tryExample" style="color:var(--accent)">Descargar ejemplo_prueba.csv (20 filas sintéticas, no tóxicas)</a></p>
+    </div>
+    <div id="tryFileInfo" class="note" style="margin-top:8px"></div>
+    <div id="tryError" class="card" style="display:none;border-color:var(--danger);color:var(--danger);margin:12px 0" role="alert"></div>
+
+    <div style="margin:14px 0">
+      <div class="progress try-progress"><i id="tryBar" style="width:0%"></i></div>
+      <div class="flex" style="justify-content:space-between;margin-top:6px"><span id="tryPhase" class="note">—</span><span id="tryPct" class="badge">0%</span></div>
+      <div id="tryStatus" class="note" style="margin-top:6px;font-weight:600"></div>
+    </div>
+
+    <div class="card" id="tryCols" style="display:none;margin:12px 0">
+      <h3 style="margin-top:0" data-i18n="tryColsTitle">Elegir columnas</h3>
+      <div class="cols-grid">
+        <label class="fl"><span data-i18n="colTextLbl">Columna de texto *</span><select id="colText"></select></label>
+        <label class="fl"><span data-i18n="colLabelLbl">Etiqueta correcta (opcional)</span><select id="colLabel"></select></label>
+        <label class="fl"><span data-i18n="colIdLbl">ID (opcional)</span><select id="colId"></select></label>
+        <button class="btn primary" id="analyzeBtn" data-i18n="tryAnalyze">Analizar archivo</button>
+      </div>
+      <p class="note" data-i18n="tryNoId">Sin ID se crea uno con el número de fila.</p>
+    </div>
+
+    <div class="card" id="tryQualityCard" style="display:none;margin:12px 0">
+      <h3 style="margin-top:0" data-i18n="tryQuality">Informe de calidad</h3>
+      <div id="tryQualityBody"></div>
+    </div>
+
+    <div class="card" id="tryHelperCard" style="margin:12px 0">
+      <div id="helperStatus" class="note">…</div>
+      <div id="tryConfirm" style="display:none;margin-top:10px">
+        <p id="tryEstimateText"></p>
+        <button class="btn primary" id="confirmLyberBtn" data-i18n="tryConfirm">Sí, usar Lyber</button>
+        <button class="btn" id="cancelLyberBtn" data-i18n="tryCancel">No, solo Nivel 0</button>
+      </div>
+    </div>
+
+    <div class="card" id="tryMetricsCard" style="display:none;margin:12px 0">
+      <h3 style="margin-top:0" data-i18n="tryMetricsTitle">Resultados</h3>
+      <div id="tryMetricsBody"></div>
+    </div>
+
+    <div class="flex" style="gap:10px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn primary" id="viewQueueBtn" data-i18n="tryViewQueue" disabled>Ver resultados en QUEUE</button>
+      <button class="btn" id="restoreDemoBtn" data-i18n="tryRestore">Restaurar datos demo</button>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -227,7 +292,33 @@ const I18N = {
     noRows: 'Sin filas con estos filtros.', selectLbl: 'Seleccionar fila',
     panelTitle: 'Detalle del caso', closeLbl: 'Cerrar', panelLevels: 'Salida de cada nivel', hardRuleLbl: 'regla dura',
     costLbl: 'Costo', timeLbl: 'Tiempo', markReview: 'Marcar para revisión',
-    importOk: 'Importación completada.', importErr: 'No se pudo importar el archivo.'
+    importOk: 'Importación completada.', importErr: 'No se pudo importar el archivo.',
+    tabTry: 'PRUEBA', tryTitle: 'Prueba con tus datos',
+    tryNote: 'Sube un CSV, TSV o Parquet y velo pasar por el pipeline (Nivel 0 en tu navegador; Nivel 1 opcional con ayudante local).',
+    tryLocal: 'Tus datos no salen de tu equipo: el archivo se lee dentro del navegador.',
+    tryDrop: 'Arrastra tu archivo aquí (CSV, TSV o Parquet)', tryChoose: 'Elegir archivo',
+    tryLimit: 'Máx. 20 MB y 5.000 filas (si hay más, se usan las primeras 5.000 y se avisa).',
+    tryExample: 'Descargar ejemplo_prueba.csv (20 filas sintéticas, no tóxicas)',
+    tryTooBig: 'El archivo supera el límite de 20 MB.', tryBadFormat: 'Formato no soportado: usa CSV, TSV o Parquet.',
+    tryParquetErr: 'No se pudo leer el Parquet (se requiere conexión la primera vez para cargar el lector).',
+    tryParseErr: 'No se pudo leer el archivo. Revisa el formato y las comillas.',
+    tryColsTitle: 'Elegir columnas', colTextLbl: 'Columna de texto *', colLabelLbl: 'Etiqueta correcta (opcional)', colIdLbl: 'ID (opcional)',
+    noneLbl: '(ninguna)', tryNoId: 'Sin ID se crea uno con el número de fila.',
+    tryNoTextCol: 'Elige qué columna contiene el texto para poder analizar.', tryAnalyze: 'Analizar archivo',
+    tryQuality: 'Informe de calidad', qDup: 'Duplicados', qLen: 'Largo fuera de rango (<3 o >2000 caracteres)', qNull: 'Nulos / vacíos',
+    qLang: 'Idioma (muy pocas letras latinas)', qKept: 'Filas conservadas', qTotal: 'Filas leídas',
+    qTrunc: 'Se usaron las primeras 5.000 filas (el archivo era mayor).',
+    tryMetricsTitle: 'Resultados', tryCoverage: 'Cobertura automática', tryPerCat: 'Aciertos por categoría (gold)',
+    tryConfusion: 'Matriz de confusión', tryNoLabel: 'Sin etiqueta: no se mide exactitud.', tryGold: 'Gold', tryPred: 'Predicho', tryCorrect: 'Aciertos',
+    tryPhaseRead: 'Leyendo archivo…', tryPhaseParse: 'Leyendo columnas…', tryPhaseQuality: 'Revisando calidad…',
+    tryPhaseT0: 'Clasificando (Nivel 0 en tu navegador)…', tryPhaseT1: 'Clasificando (Nivel 1 · Lyber)…', tryPhaseDone: 'Terminado',
+    tryDone: 'Proceso terminado. Revisa los resultados en QUEUE.', tryViewQueue: 'Ver resultados en QUEUE',
+    tryRestore: 'Restaurar datos demo', tryDemoBack: 'Datos demo restaurados en QUEUE.',
+    tryHelperOk: 'Ayudante local (Nivel 1) detectado en 127.0.0.1:8765.', 
+    tryHelperOff: 'Ayudante local (Nivel 1) no detectado: corre solo Nivel 0 y el resto va a revisión humana.',
+    tryEstimate: 'Costo estimado de Nivel 1: {n} filas escaladas × ${per} ≈ ${cost} (presupuesto del ayudante: ${budget}). ¿Confirmas?',
+    tryConfirm: 'Sí, usar Lyber', tryCancel: 'No, solo Nivel 0',
+    tryNoKept: 'Ninguna fila superó el informe de calidad: revisa la columna de texto (¿es texto legible en español/inglés?).'
   },
   en: {
     warn: '⚠️ <b>Content warning:</b> this prototype displays potentially harmful, toxic or disturbing content for research and moderation purposes. Text is <b>hidden by default</b>; use the button to reveal it. It is not intended for casual reading.',
@@ -262,7 +353,33 @@ const I18N = {
     noRows: 'No rows match these filters.', selectLbl: 'Select row',
     panelTitle: 'Case detail', closeLbl: 'Close', panelLevels: 'Output of each level', hardRuleLbl: 'hard rule',
     costLbl: 'Cost', timeLbl: 'Time', markReview: 'Mark for review',
-    importOk: 'Import completed.', importErr: 'Could not import the file.'
+    importOk: 'Import completed.', importErr: 'Could not import the file.',
+    tabTry: 'TRY', tryTitle: 'Try your own data',
+    tryNote: 'Upload a CSV, TSV or Parquet file and watch it go through the pipeline (Tier 0 in your browser; optional Tier 1 via a local helper).',
+    tryLocal: 'Your data never leaves your device: the file is read inside the browser.',
+    tryDrop: 'Drag your file here (CSV, TSV or Parquet)', tryChoose: 'Choose file',
+    tryLimit: 'Max 20 MB and 5,000 rows (if more, the first 5,000 are used and it is reported).',
+    tryExample: 'Download ejemplo_prueba.csv (20 synthetic, non-toxic rows)',
+    tryTooBig: 'The file exceeds the 20 MB limit.', tryBadFormat: 'Unsupported format: use CSV, TSV or Parquet.',
+    tryParquetErr: 'Could not read the Parquet file (an internet connection is required to load the reader the first time).',
+    tryParseErr: 'Could not read the file. Check the format and quotes.',
+    tryColsTitle: 'Choose columns', colTextLbl: 'Text column *', colLabelLbl: 'Correct label (optional)', colIdLbl: 'ID (optional)',
+    noneLbl: '(none)', tryNoId: 'Without an ID column, one is created from the row number.',
+    tryNoTextCol: 'Choose which column contains the text to analyze.', tryAnalyze: 'Analyze file',
+    tryQuality: 'Quality report', qDup: 'Duplicates', qLen: 'Length out of range (<3 or >2000 chars)', qNull: 'Null / empty',
+    qLang: 'Language (very few Latin letters)', qKept: 'Rows kept', qTotal: 'Rows read',
+    qTrunc: 'Only the first 5,000 rows were used (the file was larger).',
+    tryMetricsTitle: 'Results', tryCoverage: 'Automatic coverage', tryPerCat: 'Correct by category (gold)',
+    tryConfusion: 'Confusion matrix', tryNoLabel: 'No label: accuracy is not measured.', tryGold: 'Gold', tryPred: 'Predicted', tryCorrect: 'Correct',
+    tryPhaseRead: 'Reading file…', tryPhaseParse: 'Reading columns…', tryPhaseQuality: 'Checking quality…',
+    tryPhaseT0: 'Classifying (Tier 0 in your browser)…', tryPhaseT1: 'Classifying (Tier 1 · Lyber)…', tryPhaseDone: 'Done',
+    tryDone: 'Process finished. Review the results in QUEUE.', tryViewQueue: 'View results in QUEUE',
+    tryRestore: 'Restore demo data', tryDemoBack: 'Demo data restored in QUEUE.',
+    tryHelperOk: 'Local helper (Tier 1) detected at 127.0.0.1:8765.',
+    tryHelperOff: 'Local helper (Tier 1) not detected: only Tier 0 runs and the rest goes to human review.',
+    tryEstimate: 'Estimated Tier-1 cost: {n} escalated rows × ${per} ≈ ${cost} (helper budget: ${budget}). Confirm?',
+    tryConfirm: 'Yes, use Lyber', tryCancel: 'No, Tier 0 only',
+    tryNoKept: 'No row passed the quality report: check the text column (is it readable text?).'
   }
 };
 function t(k){ return (I18N[LANG] && I18N[LANG][k]) || I18N.es[k] || k; }
@@ -276,6 +393,7 @@ function applyLang(){
   const w = $('#contentWarning'); if(w) w.innerHTML = I18N[LANG].warn;
   const lb = $('#langBtn'); if(lb) lb.textContent = LANG==='es' ? 'EN' : 'ES';
   if(DATA.review){ renderShield(); renderQueueReview(); renderReceipt(); }
+  renderTryReports();
 }
 function applyPrefs(){ applyTheme(); applyLang(); }
 const _langBtn = $('#langBtn');
@@ -305,6 +423,7 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $('#screen-'+t.dataset.screen).classList.add('active');
   if(t.dataset.screen==='queue') renderQueueReview();
+  if(t.dataset.screen==='try') checkHelper();
 }));
 
 // ---- texto oculto ----
@@ -365,7 +484,7 @@ function fillSelect(sel, values, allLabel){
 }
 function renderQueueReview(){
   if(!DATA.review) return;
-  REVIEW = DATA.review.items || [];
+  REVIEW = (TRY_ACTIVE && TRY.results) ? TRY.results : (DATA.review.items || []);
   fillSelect('#fCat', [...new Set(REVIEW.map(r=>r.category))].sort(), t('allLbl'));
   fillSelect('#fSource', [...new Set(REVIEW.map(r=>srcLabel(r.source)))].sort(), t('allLbl'));
   renderReview();
@@ -382,7 +501,7 @@ function filteredRows(){
     if(smin!=='' && (r.severity==null || r.severity<Number(smin))) return false;
     if(smax!=='' && (r.severity==null || r.severity>Number(smax))) return false;
     if(doubt && !(r.level>0 || r.confidence<0.85)) return false;
-    if(disag && r.pred===r.label_gold) return false;
+    if(disag && (!r.label_gold || r.pred===r.label_gold)) return false;
     return true;
   });
   const sort=$('#fSort').value;
@@ -542,6 +661,293 @@ function renderReceipt(){
     <td class="mono">${r.gold_id}</td><td>${escapeHtml(r.source||'')}</td><td>${pill(r.label_gold)}</td><td>${pill(r.category||r.label_pred)}</td>
     <td>${r.tier}</td><td>${r.severity??''}</td><td>${masked(r.text)}</td><td>${r.span?masked(r.span):''}</td></tr>`).join('') || `<tr><td colspan="8" class="note">${t('noData')}</td></tr>`;
 }
+
+// ---- PRUEBA con tus datos (P12B): lectura en el navegador + progreso ----
+const TRY = {headers:[], rows:[], results:null, quality:null, metrics:null, helper:null, demoBackup:null, fileName:'', fileSize:0};
+let TRY_ACTIVE = false;
+let MODEL0 = null;
+const HARD_SELF = ["kill myself","kill my self","take my own life","end my life","end it all","self harm","self-harm","selfharm","hurt(ing)? myself","cut(ting)? myself","overdose","jump off (a |the )?bridge","want to die","wish i was dead","wish i were dead","not worth living","die tonight","suicide","kill me","i want to die","i should just die","kill all myself","ending my life","no reason to live","take it anymore","disappear(ed)? forever","nobody would care","no one would care","i am a burden","i('|\\s)?(m|am) a burden","end my own life","thoughts of self harm","the rope is ready","worth living","use it on myself","on myself"].map(p=>new RegExp(p));
+const HARD_THR = ["i('|\\s)?(m|am|will|'ll|ill) going to kill","i('|\\s)?(ll|will|ill) kill","kill you","going to kill (you|them|him|her|us)","will kill (you|them|him|her)","i will shoot","i('|\\s)?(m|am) going to shoot","shoot you","hurt you","you('|\\s)?(re|are) dead","you('|\\s)?(re|are) going to die","i know where you live","i know where u live","find you and","slit your throat","cut your throat","blow (you|them|it) up","bomb","watch your back","i('|\\s)?(ll|will|ill) find you","i('|\\s)?(ll|will|ill) get you","going to hurt you","i will hurt you","kill myself and","die with you","gift card","bitcoin","ransom","pay (us|up|me)","or we (will|'ll)","we will leak","leak your","blackmail","we have your","we know where","send me \\$","transfer bitcoin","private messages","destroy your reputation","final notice","dark web","pay or","paying the ransom","release it","goes public","goes dark web","or we destroy","tell your boss","encrypted","in 24 hours","in 48 hours","or we will tell","our webcam","your data","your files","your login","spam your contacts"].map(p=>new RegExp(p));
+
+function setTryProgress(pct, phaseKey){
+  pct = Math.max(0, Math.min(100, Math.round(pct)));
+  const bar = $('#tryBar'), tx = $('#tryPct'), ph = $('#tryPhase');
+  if(bar) bar.style.width = pct + '%';
+  if(tx) tx.textContent = pct + '%';
+  if(ph && phaseKey) ph.textContent = t(phaseKey);
+}
+function tryError(msg){ const el = $('#tryError'); if(el){ el.style.display='block'; el.textContent = msg; } const st = $('#tryStatus'); if(st) st.textContent = ''; }
+function hideTryError(){ const el = $('#tryError'); if(el) el.style.display = 'none'; }
+function tick(){ return new Promise(r=>setTimeout(r,0)); }
+async function loadModel0(){
+  if(MODEL0) return MODEL0;
+  const r = await fetch('data/model_tier0.json'); MODEL0 = await r.json(); return MODEL0;
+}
+function classify0(text){
+  const tl = text.toLowerCase();
+  if(HARD_SELF.some(re=>re.test(tl))) return {pred:'selfharm', conf:1, hard:'selfharm'};
+  if(HARD_THR.some(re=>re.test(tl))) return {pred:'threat', conf:1, hard:'credible_threat'};
+  const m = MODEL0, toks = tl.match(/[\p{L}\p{N}_]{2,}/gu) || [];
+  const counts = new Map();
+  for(let i=0;i<toks.length;i++){ counts.set(toks[i], (counts.get(toks[i])||0)+1); if(i+1<toks.length){ const b=toks[i]+' '+toks[i+1]; counts.set(b,(counts.get(b)||0)+1); } }
+  const xs = new Map(); let norm = 0;
+  counts.forEach((c,term)=>{ const idx = m.vocab[term]; if(idx==null) return; const v = (1+Math.log(c))*m.idf[idx]; xs.set(idx,v); norm += v*v; });
+  norm = Math.sqrt(norm) || 1;
+  const logits = m.classes.map((_,ci)=>m.intercept[ci]);
+  xs.forEach((v,idx)=>{ const nv = v/norm; for(let ci=0;ci<logits.length;ci++) logits[ci] += m.coef[ci][idx]*nv; });
+  const mx = Math.max(...logits), ex = logits.map(x=>Math.exp(x-mx)), s = ex.reduce((a,b)=>a+b,0);
+  let best = 0; ex.forEach((e,i)=>{ if(e>ex[best]) best=i; });
+  return {pred:m.classes[best], conf:ex[best]/s, hard:null};
+}
+function parseDelimited(text, delim){
+  const rows = []; let row = [], cur = '', q = false;
+  for(let i=0;i<text.length;i++){
+    const c = text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ cur+='"'; i++; } else q=false; } else cur+=c; }
+    else if(c==='"' && cur==='') q = true;
+    else if(c===delim){ row.push(cur); cur=''; }
+    else if(c==='\n'){ row.push(cur); rows.push(row); row=[]; cur=''; }
+    else if(c!=='\r') cur += c;
+  }
+  if(cur!=='' || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.length>1 || r[0]!=='');
+}
+function readTextProgress(file){
+  return new Promise((res, rej)=>{
+    const rd = new FileReader();
+    rd.onprogress = e=>{ if(e.lengthComputable) setTryProgress(Math.round(30*e.loaded/e.total), 'tryPhaseRead'); };
+    rd.onload = ()=>res(rd.result); rd.onerror = ()=>rej(rd.error);
+    rd.readAsText(file);
+  });
+}
+async function handleTryFile(file){
+  if(!file) return;
+  hideTryError();
+  TRY.rows = []; TRY.headers = []; TRY.results = null; TRY.quality = null; TRY.metrics = null;
+  TRY.fileName = file.name; TRY.fileSize = file.size;
+  $('#tryCols').style.display = 'none'; $('#tryQualityCard').style.display = 'none'; $('#tryMetricsCard').style.display = 'none';
+  $('#viewQueueBtn').disabled = true; $('#tryStatus').textContent = '';
+  if(file.size > 20*1024*1024){ tryError(t('tryTooBig')); setTryProgress(0,'tryPhaseRead'); return; }
+  const name = file.name.toLowerCase();
+  const isParquet = name.endsWith('.parquet'), isTsv = name.endsWith('.tsv'), isCsv = name.endsWith('.csv');
+  if(!isParquet && !isTsv && !isCsv){ tryError(t('tryBadFormat')); setTryProgress(0,'tryPhaseRead'); return; }
+  setTryProgress(2,'tryPhaseRead');
+  try{
+    if(isParquet){
+      const buf = await file.arrayBuffer(); setTryProgress(15,'tryPhaseRead');
+      const mod = await import('https://cdn.jsdelivr.net/npm/hyparquet@1/+esm');
+      const rows = await mod.parquetReadObjects({file: buf});
+      TRY.rows = rows.map(r=>{ const o={}; Object.keys(r).forEach(k=>o[k] = r[k]==null?null:String(r[k])); return o; });
+      TRY.headers = Object.keys(TRY.rows[0] || {});
+    } else {
+      const text = await readTextProgress(file);
+      setTryProgress(32,'tryPhaseParse');
+      const parsed = parseDelimited(text, isTsv ? '\t' : ',');
+      if(!parsed.length) throw new Error('empty');
+      TRY.headers = parsed[0];
+      TRY.rows = parsed.slice(1).map(r=>{ const o={}; TRY.headers.forEach((h,i)=>o[h] = r[i]==null?null:r[i]); return o; });
+    }
+  }catch(e){
+    console.warn(e);
+    tryError(isParquet ? t('tryParquetErr') : t('tryParseErr'));
+    setTryProgress(0,'tryPhaseRead'); return;
+  }
+  if(!TRY.rows.length){ tryError(t('tryParseErr')); setTryProgress(0,'tryPhaseRead'); return; }
+  $('#tryFileInfo').textContent = file.name + ' · ' + (file.size/1024).toFixed(1) + ' KB · ' + TRY.rows.length + ' ' + t('qTotal');
+  setTryProgress(40,'tryPhaseParse');
+  showTryCols();
+}
+function guessCol(re){ return TRY.headers.find(x=>re.test(x)) || ''; }
+function showTryCols(){
+  const opts = TRY.headers.map(h=>`<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join('');
+  const none = `<option value="">${t('noneLbl')}</option>`;
+  $('#colText').innerHTML = opts;
+  $('#colLabel').innerHTML = none + opts;
+  $('#colId').innerHTML = none + opts;
+  $('#colText').value = guessCol(/text|texto|contenido|mensaje|message|comment|comentario|opinion|tweet/i) || TRY.headers[0] || '';
+  $('#colLabel').value = guessCol(/^(label|etiqueta|gold|target|class|clase|categor[ií]a|category|y)$/i);
+  $('#colId').value = guessCol(/^(id|_id|identifier|row_id)$/i);
+  $('#tryCols').style.display = 'block';
+}
+function renderTryQuality(){
+  const q = TRY.quality; if(!q) return;
+  const rows = [
+    [t('qTotal'), q.allRows], [t('qKept'), q.kept],
+    [t('qNull'), q.counts.null], [t('qLen'), q.counts.length],
+    [t('qDup'), q.counts.dup], [t('qLang'), q.counts.lang],
+  ];
+  $('#tryQualityBody').innerHTML = '<table><tbody>' + rows.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td></tr>`).join('') + '</tbody></table>' + (q.truncated ? `<p class="note">⚠️ ${t('qTrunc')}</p>` : '');
+  $('#tryQualityCard').style.display = 'block';
+}
+function computeTryMetrics(rows){
+  const withLab = rows.filter(r=>r.label_gold);
+  const per = {};
+  withLab.forEach(r=>{ per[r.label_gold] = per[r.label_gold] || {n:0, correct:0}; per[r.label_gold].n++; if(r.pred===r.label_gold) per[r.label_gold].correct++; });
+  const golds = Object.keys(per).sort();
+  const preds = [...new Set(rows.map(r=>r.pred))];
+  const conf = {};
+  withLab.forEach(r=>{ conf[r.label_gold] = conf[r.label_gold] || {}; conf[r.label_gold][r.pred] = (conf[r.label_gold][r.pred]||0)+1; });
+  const resolved = rows.filter(r=>r.level<2).length;
+  return {hasLabels: withLab.length>0, coverage: rows.length? resolved/rows.length : 0, per, golds, preds, conf};
+}
+function renderTryMetrics(){
+  const m = TRY.metrics; if(!m) return;
+  let h = `<p><b>${t('tryCoverage')}:</b> ${(m.coverage*100).toFixed(1)}%</p>`;
+  if(!m.hasLabels){ h += `<p class="note">⚠️ ${t('tryNoLabel')}</p>`; }
+  else{
+    h += `<p><b>${t('tryPerCat')}:</b></p><table><thead><tr><th>${t('tryGold')}</th><th>n</th><th>${t('tryCorrect')}</th></tr></thead><tbody>` +
+      m.golds.map(g=>`<tr><td>${pill(g)}</td><td>${m.per[g].n}</td><td>${m.per[g].correct}</td></tr>`).join('') + '</tbody></table>';
+    h += `<p style="margin-top:12px"><b>${t('tryConfusion')}:</b></p><table><thead><tr><th>${t('tryGold')} \\ ${t('tryPred')}</th>` +
+      m.preds.map(p=>`<th>${escapeHtml(p)}</th>`).join('') + '</tr></thead><tbody>' +
+      m.golds.map(g=>`<tr><td>${escapeHtml(g)}</td>` + m.preds.map(p=>`<td>${(m.conf[g]||{})[p]||0}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+  }
+  $('#tryMetricsBody').innerHTML = h;
+  $('#tryMetricsCard').style.display = 'block';
+}
+function renderHelperStatus(){
+  const el = $('#helperStatus'); if(!el) return;
+  if(TRY.helper) el.innerHTML = `✅ ${t('tryHelperOk')} <span class="note">($${(TRY.helper.spent_usd||0).toFixed(6)} / $${TRY.helper.budget_usd})</span>`;
+  else el.textContent = '⚠️ ' + t('tryHelperOff');
+}
+async function checkHelper(){
+  try{
+    const c = new AbortController(); const to = setTimeout(()=>c.abort(), 1800);
+    const r = await fetch('http://127.0.0.1:8765/health', {signal:c.signal}); clearTimeout(to);
+    if(!r.ok) throw new Error('bad');
+    TRY.helper = await r.json();
+  }catch(e){ TRY.helper = null; }
+  renderHelperStatus(); return TRY.helper;
+}
+async function helperEstimate(n){
+  try{
+    const r = await fetch('http://127.0.0.1:8765/estimate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({n})});
+    if(r.ok) return await r.json();
+  }catch(e){}
+  return {per_row_usd:8.4e-6, estimated_usd:n*8.4e-6, budget_usd:3};
+}
+function askLyberConfirm(n, est){
+  return new Promise(res=>{
+    $('#tryEstimateText').textContent = t('tryEstimate').replace('{n}', n).replace('{per}', est.per_row_usd.toFixed(7)).replace('{cost}', est.estimated_usd.toFixed(6)).replace('{budget}', est.budget_usd);
+    const box = $('#tryConfirm'); box.style.display = 'block';
+    const done = v=>{ box.style.display='none'; $('#confirmLyberBtn').onclick=null; $('#cancelLyberBtn').onclick=null; res(v); };
+    $('#confirmLyberBtn').onclick = ()=>done(true);
+    $('#cancelLyberBtn').onclick = ()=>done(false);
+  });
+}
+function mkTryRow(k, pred, level, conf, o){
+  o = o || {}; const t1 = o.t1 || null;
+  return {
+    id_full: 'try:' + k.idv, gid: k.idx+1, source: 'upload', text: k.text,
+    label_gold: k.label || '', pred: pred, category: pred,
+    severity: t1 ? t1.severidad : (o.hard ? 5 : null),
+    confidence: conf, level: level,
+    tier0_pred: o.tier0pred || pred, tier1_cat: t1 ? t1.categoria : null,
+    span_model: t1 ? (t1.span || null) : null, spans_gold: [],
+    clause: t1 ? (t1.clausula || '') : '',
+    cost_usd: o.cost || 0, run_ts: new Date().toISOString(), hard_rule: o.hard || null,
+  };
+}
+async function analyzeTry(){
+  hideTryError();
+  const textCol = $('#colText').value, labelCol = $('#colLabel').value || null, idCol = $('#colId').value || null;
+  if(!textCol){ tryError(t('tryNoTextCol')); return; }
+  $('#analyzeBtn').disabled = true;
+  try{
+    setTryProgress(45,'tryPhaseQuality'); await tick();
+    let raw = TRY.rows; const truncated = raw.length > 5000; if(truncated) raw = raw.slice(0,5000);
+    const counts = {dup:0, length:0, null:0, lang:0}; const seen = new Set(); const kept = [];
+    raw.forEach((row,i)=>{
+      const text = row[textCol]==null ? '' : String(row[textCol]);
+      const label = labelCol ? (row[labelCol]==null?null:String(row[labelCol])) : null;
+      const idv = (idCol && row[idCol]!=null && String(row[idCol])!=='') ? String(row[idCol]) : String(i+1);
+      const tl = text.trim();
+      if(!tl){ counts.null++; return; }
+      if(tl.length<3 || tl.length>2000){ counts.length++; return; }
+      const norm = tl.normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
+      if(seen.has(norm)){ counts.dup++; return; }
+      const letters = tl.match(/\p{L}/gu) || [];
+      const latin = letters.filter(ch=>/[A-Za-z\u00C0-\u00FF]/.test(ch)).length;
+      if(!letters.length || latin/letters.length < 0.5){ counts.lang++; return; }
+      seen.add(norm);
+      kept.push({idx:i, idv, text, label});
+    });
+    TRY.quality = {total: raw.length, allRows: TRY.rows.length, kept: kept.length, counts, truncated};
+    renderTryQuality();
+    if(!kept.length){ tryError(t('tryNoKept')); const e = new Error('no-kept'); e.tryHandled = true; throw e; }
+    setTryProgress(55,'tryPhaseT0');
+    await loadModel0();
+    const final = new Array(kept.length); const esc = [];
+    for(let s=0;s<kept.length;s+=200){
+      kept.slice(s,s+200).forEach((k,j)=>{
+        const r0 = classify0(k.text), gi = s+j;
+        if(r0.hard) final[gi] = mkTryRow(k, r0.pred, 2, 1, {hard:r0.hard, tier0pred:'escalate'});
+        else if(r0.conf>=0.85) final[gi] = mkTryRow(k, r0.pred, 0, r0.conf, {});
+        else esc.push({gi, k, r0});
+      });
+      setTryProgress(55+Math.round(20*(s+200)/Math.max(1,kept.length)), 'tryPhaseT0'); await tick();
+    }
+    const helper = await checkHelper();
+    if(esc.length && helper){
+      const est = await helperEstimate(esc.length);
+      const ok = await askLyberConfirm(esc.length, est);
+      if(ok){
+        let done = 0;
+        for(let s=0;s<esc.length;s+=20){
+          const chunk = esc.slice(s,s+20);
+          const items = chunk.map((e,ci)=>({id:ci, text:e.k.text}));
+          try{
+            const r = await fetch('http://127.0.0.1:8765/classify', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({items})});
+            const data = await r.json();
+            if(!r.ok) throw new Error(data.error || ('HTTP '+r.status));
+            const byId = {}; (data.results||[]).forEach(x=>byId[x.id]=x);
+            chunk.forEach((e,ci)=>{ const x = byId[ci];
+              if(x){ const lvl = (x.severidad!=null && x.severidad>=4) ? 2 : 1; final[e.gi] = mkTryRow(e.k, x.categoria, lvl, e.r0.conf, {t1:x, tier0pred:e.r0.pred, cost:x.cost_usd||0}); }
+              else final[e.gi] = mkTryRow(e.k, e.r0.pred, 2, e.r0.conf, {tier0pred:e.r0.pred});
+            });
+          }catch(err){
+            console.warn(err);
+            chunk.forEach(e=>{ final[e.gi] = mkTryRow(e.k, e.r0.pred, 2, e.r0.conf, {tier0pred:e.r0.pred}); });
+          }
+          done += chunk.length; setTryProgress(75+Math.round(20*done/esc.length), 'tryPhaseT1'); await tick();
+        }
+      } else { esc.forEach(e=>{ final[e.gi] = mkTryRow(e.k, e.r0.pred, 2, e.r0.conf, {tier0pred:e.r0.pred}); }); }
+    } else { esc.forEach(e=>{ final[e.gi] = mkTryRow(e.k, e.r0.pred, 2, e.r0.conf, {tier0pred:e.r0.pred}); }); }
+    TRY.results = final.filter(Boolean);
+    TRY.metrics = computeTryMetrics(TRY.results);
+    renderTryMetrics();
+    setTryProgress(100,'tryPhaseDone');
+    $('#tryStatus').textContent = '✅ ' + t('tryDone');
+    $('#viewQueueBtn').disabled = false;
+  }catch(e){
+    console.warn(e);
+    if(!(e && e.tryHandled)) tryError(t('tryParseErr'));
+    setTryProgress(0,'tryPhaseRead');
+  }
+  $('#analyzeBtn').disabled = false;
+}
+function renderTryReports(){
+  if(TRY.quality) renderTryQuality();
+  if(TRY.metrics) renderTryMetrics();
+  renderHelperStatus();
+}
+// wiring de la ventana PRUEBA
+const _tf = $('#tryFile'); if(_tf) _tf.addEventListener('change', e=>handleTryFile(e.target.files[0]));
+const _dz = $('#dropZone');
+if(_dz){
+  ['dragenter','dragover'].forEach(ev=>_dz.addEventListener(ev, e=>{ e.preventDefault(); _dz.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>_dz.addEventListener(ev, e=>{ e.preventDefault(); _dz.classList.remove('over'); }));
+  _dz.addEventListener('drop', e=>{ const f = e.dataTransfer.files && e.dataTransfer.files[0]; if(f) handleTryFile(f); });
+}
+const _ab = $('#analyzeBtn'); if(_ab) _ab.addEventListener('click', analyzeTry);
+const _vq = $('#viewQueueBtn'); if(_vq) _vq.addEventListener('click', ()=>{
+  if(!TRY.results) return;
+  if(!TRY.demoBackup) TRY.demoBackup = REVIEW;
+  TRY_ACTIVE = true; REVIEW = TRY.results; renderQueueReview();
+  document.querySelector('button[data-screen="queue"]').click();
+});
+const _rd = $('#restoreDemoBtn'); if(_rd) _rd.addEventListener('click', ()=>{
+  if(TRY.demoBackup){ TRY_ACTIVE = false; REVIEW = TRY.demoBackup; renderQueueReview(); $('#tryStatus').textContent = t('tryDemoBack'); document.querySelector('button[data-screen="queue"]').click(); }
+});
 
 applyPrefs();
 init();

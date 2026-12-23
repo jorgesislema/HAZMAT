@@ -80,12 +80,24 @@ The three screens:
   false-negative risk, `0.85`), and the per-configuration metrics table.
 - **RECEIPT** — one row per decision with the predicted label, tier, severity, span, and the model's
   justifying clause. Toxic text is masked.
+- **TRY (PRUEBA)** — upload your own CSV/TSV/Parquet file (max 20 MB / 5,000 rows) to test the pipeline:
+  it is read locally in the browser (“Your data never leaves your device”), with a progress bar, a column
+  picker (text / optional label / optional ID), an automatic quality report (duplicates, length, nulls,
+  language — nothing silently dropped), Tier-0 classification in-browser (reduced exported model), and
+  optional Tier-1 via a local helper (`python helper.py` → `127.0.0.1:8765`; the Lyber key stays in
+  `.env`, never in the browser, and spend is budget-capped). With labels it shows per-category accuracy,
+  a confusion matrix and coverage; results land in the QUEUE table. A downloadable
+  `web/ejemplo_prueba.csv` (20 synthetic, non-toxic rows) is included.
 
 Screenshots of the three screens (captured with headless Chrome + Playwright):
 
 | QUEUE | SHIELD | RECEIPT |
 |---|---|---|
 | ![QUEUE](demo/screens/queue.png) | ![SHIELD](demo/screens/shield.png) | ![RECEIPT](demo/screens/receipt.png) |
+
+TRY screen (upload your own file, progress bar, quality report):
+
+![TRY](demo/screens/try.png)
 
 The label taxonomy, crosswalk, severity scale, and quality gates are documented in [`codebook.md`](codebook.md).
 
@@ -157,6 +169,7 @@ codebook.md     label taxonomy, crosswalk, severity scale, quality gates
 prereg.yaml     pre-registration of the pipeline
 LICENSE         MIT license for this repo's own materials (datasets keep their own licenses)
 requirements.txt pinned Python environment used for the (unversioned) pipeline scripts
+helper.py       local Tier-1 helper for the TRY screen (127.0.0.1:8765, reads .env, budget-capped)
 data/           gold.db, results.db, datacard.json  (gitignored)
 PROMPTS.md      the hackathon brief (gitignored)
 ```
