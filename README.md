@@ -68,18 +68,23 @@ python -m http.server 8000 --bind 127.0.0.1
 # open http://127.0.0.1:8000
 ```
 
-The three screens:
+The screens:
 
 - **QUEUE** — a review table over a stratified sample of test decisions (`web/data/review.json`):
   select rows, filter by category/severity/level/source/state (plus “model doubted” and “disagrees with
   gold”), sort, and export the selection as CSV/JSON. Model phrases are highlighted yellow and human
   (gold) phrases green — overlap means a hit. Text is masked until revealed; opening a row shows a side
   panel with the full highlighted text, clause, per-level outputs, cost and time. Selection and states
-  persist in the browser (`localStorage`); there is no backend.
-- **SHIELD** — KPIs, the coverage-vs-risk frontier, **The Cliff** (the operating threshold with the lowest
-  false-negative risk, `0.85`), and the per-configuration metrics table.
+  persist in the browser (`localStorage`); there is no backend. The side panel offers direct decisions
+  (confirm block / false positive / escalate, keyboard 1–3) and an optional moderator-wellbeing mode
+  that masks profanity everywhere (table and panel) and shows a break timer.
+- **SHIELD** — business-first KPIs (moderation hours saved ≈187 h under stated assumptions; plain-language
+  labels with technical tooltips for kappa/Span-F1), the coverage-vs-risk frontier, **The Cliff** as an
+  interactive safety-threshold slider (live cost, coverage and false negatives; optimum ≈0.85), and the
+  per-configuration metrics table.
 - **RECEIPT** — one row per decision with the predicted label, tier, severity, span, and the model's
-  justifying clause. Toxic text is masked.
+  justifying clause. Toxic text is masked. Includes a downloadable audit certificate (JSON / print-PDF)
+  with a visible SHA-256 fingerprint of the metrics payload.
 - **TRY (PRUEBA)** — upload your own CSV/TSV/Parquet file (max 20 MB / 5,000 rows) to test the pipeline:
   it is read locally in the browser (“Your data never leaves your device”), with a progress bar, a column
   picker (text / optional label / optional ID), an automatic quality report (duplicates, length, nulls,
@@ -87,7 +92,10 @@ The three screens:
   optional Tier-1 via a local helper (`python helper.py` → `127.0.0.1:8765`; the Lyber key stays in
   `.env`, never in the browser, and spend is budget-capped). With labels it shows per-category accuracy,
   a confusion matrix and coverage; results land in the QUEUE table. A downloadable
-  `web/ejemplo_prueba.csv` (20 synthetic, non-toxic rows) is included.
+  `web/ejemplo_prueba.csv` (20 synthetic, non-toxic rows) is included, plus one-click examples
+  (benign e-commerce, subtle hate, critical threat), a live 3-step cascade (rules $0 → LLM → result),
+  a PII-anonymization toggle before Tier 1, and footer privacy / data-deletion windows
+  (zero-retention, GDPR/LOPDP/Meta alignment, one-click local purge) — the demo stores no user data.
 
 Screenshots of the three screens (captured with headless Chrome + Playwright):
 

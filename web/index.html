@@ -88,6 +88,19 @@
   .cols-grid { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 10px 0; }
   .cols-grid label.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); font-weight: 600; }
   .cols-grid select { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-width: 180px; }
+  .footer { border-top: 1px solid var(--line); margin-top: 28px; padding: 16px 24px; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; color: var(--dim); font-size: 13px; }
+  .foot-link { cursor: pointer; color: var(--accent); text-decoration: underline; }
+  .foot-link:focus { outline: 2px solid var(--accent); }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; max-width: 700px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.4); }
+  .cascade { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; margin: 12px 0; }
+  .cstep { flex: 1; min-width: 170px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); opacity: .5; }
+  .cstep.active { opacity: 1; border-color: var(--accent); }
+  .cstep.done { opacity: 1; border-color: var(--good); }
+  .cstep b { display: inline-block; background: var(--panel2); border: 1px solid var(--line); border-radius: 50%; width: 22px; height: 22px; line-height: 22px; text-align: center; margin-right: 8px; }
+  .carrow { align-self: center; color: var(--dim); font-weight: 700; }
+  #certPrint { display: none; }
+  @media print { body > *:not(#certPrint) { display: none !important; } #certPrint { display: block !important; color: #000; background: #fff; padding: 24px; font-family: Georgia, serif; } }
   .progress { flex: 1; height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--accent); }
   #cliffBox { background: var(--panel2); border-left: 4px solid var(--danger); }
@@ -112,6 +125,7 @@
     <button class="tab" data-screen="receipt">RECEIPT</button>
     <button class="tab" data-screen="try" data-i18n="tabTry">PRUEBA</button>
   </div>
+  <button class="btn primary" id="tryCta" data-i18n="tryCta" style="margin-left:12px">Probar con tus datos</button>
 </div>
 <div class="warning" id="contentWarning">⚠️ <b>Advertencia de contenido:</b> este prototipo muestra contenido potencialmente dañino, tóxico o perturbador con fines de investigación y moderación. El texto está <b>oculto por defecto</b>; usa el botón para revelarlo. No está pensado para lectura casual.</div>
 
@@ -131,6 +145,8 @@
         <label class="fl"><span data-i18n="fSort">Ordenar por</span><span class="flex"><select id="fSort"><option value="severity" data-i18n="sortSeverity">Gravedad</option><option value="confidence" data-i18n="sortConfidence">Confianza</option><option value="id" data-i18n="sortId">ID</option></select><button class="btn mini" id="sortDirBtn" title="↑↓">↓</button></span></label>
         <label class="chk"><input type="checkbox" id="fDoubt"> <span data-i18n="fDoubt">Solo casos que el modelo dudó</span></label>
         <label class="chk"><input type="checkbox" id="fDisagree"> <span data-i18n="fDisagree">Solo desacuerdo con el gold</span></label>
+        <label class="chk"><input type="checkbox" id="wellToggle"> <span data-i18n="wellLbl">Modo bienestar del moderador</span></label>
+        <span id="wellTimer" class="note"></span>
       </div>
       <div class="flex" style="flex-wrap:wrap;gap:8px;margin-top:12px">
         <button class="btn" id="markVisibleBtn" data-i18n="markVisible">Marcar todas las visibles</button>
@@ -143,7 +159,7 @@
     <div class="card" style="overflow-x:auto;padding:6px 12px">
       <table id="reviewTable">
         <thead><tr>
-          <th data-i18n="rqSel">Sel.</th><th data-i18n="rId">ID</th><th data-i18n="rSource">Fuente</th><th data-i18n="rCategory">Categoría</th><th data-i18n="rSeverity">Gravedad</th><th data-i18n="rConfidence">Confianza</th><th data-i18n="rLevel">Nivel</th><th data-i18n="rState">Estado</th><th data-i18n="rText">Texto</th>
+          <th data-i18n="rqSel">Sel.</th><th data-i18n="rId">ID</th><th data-i18n="rCategory">Categoría</th><th data-i18n="rSeverity">Gravedad</th><th data-i18n="rConfidence">Confianza</th><th data-i18n="rLevel">Nivel</th><th data-i18n="rState">Estado</th><th data-i18n="rText">Texto</th><th data-i18n="clauseLbl">cláusula</th>
         </tr></thead>
         <tbody id="reviewBody"></tbody>
       </table>
@@ -168,14 +184,20 @@
   <section id="screen-shield" class="screen">
     <h2 data-i18n="shieldTitle">Panel SHIELD · KPIs, frontera y The Cliff</h2>
     <div class="grid kpi-grid" id="kpis"></div>
+    <p class="note" style="margin-top:8px" data-i18n="shieldAssump">*Supuestos ilustrativos: revisión manual ≈30 s por fila → 22.474 revisiones evitadas ≈187 h. Costo manual de referencia ≈$125 por 1.000 filas (30 s × $15/h) frente a $0,0054 automatizado. Kappa y Span-F1 (IoU) son las métricas técnicas: pasa el cursor sobre cada tarjeta.</p>
     <div class="grid" style="grid-template-columns: 1fr 1fr; margin-top:16px">
       <div class="card">
         <h3 style="font-size:16px;margin-bottom:10px" data-i18n="frontierTitle">Frontera cobertura vs riesgo</h3>
         <div id="frontier"></div>
       </div>
       <div class="card" id="cliffBox">
-        <h3 style="font-size:16px;margin-bottom:10px">The Cliff</h3>
+        <h3 style="font-size:16px;margin-bottom:10px" data-i18n="cliffTitle">Umbral Óptimo de Seguridad</h3>
         <div id="cliff"></div>
+        <div style="margin-top:14px">
+          <label class="note" for="cliffSlider" data-i18n="cliffSliderLbl">Mueve el umbral de seguridad (0.70–0.95)</label>
+          <input type="range" id="cliffSlider" min="0.70" max="0.95" step="0.01" value="0.85" style="width:100%">
+          <div id="cliffReadout" class="note" style="margin-top:6px"></div>
+        </div>
       </div>
     </div>
     <div class="card" style="margin-top:16px">
@@ -188,6 +210,11 @@
   <section id="screen-receipt" class="screen">
     <h2 data-i18n="receiptTitle">Recibo auditable · una fila por decisión</h2>
     <p class="note" data-i18n="receiptNote">Registro de decisiones del agente con su evidencia. El texto tóxico está oculto.</p>
+    <div class="flex" style="gap:10px;flex-wrap:wrap;margin:10px 0;align-items:center">
+      <button class="btn" id="certBtn" data-i18n="certBtn">Descargar certificado de auditoría (JSON)</button>
+      <button class="btn" id="certPdfBtn" data-i18n="certPdfBtn">Imprimir / PDF</button>
+      <span class="note mono" id="certHash"></span>
+    </div>
     <div class="card" style="margin-top:12px"><table id="receiptTable"><thead></thead><tbody></tbody></table></div>
   </section>
 
@@ -196,12 +223,22 @@
     <h2 data-i18n="tryTitle">Prueba con tus datos</h2>
     <p class="note" data-i18n="tryNote">Sube un CSV, TSV o Parquet y velo pasar por el pipeline (Nivel 0 en tu navegador; Nivel 1 opcional con ayudante local).</p>
     <p class="note" style="font-weight:700;color:var(--good)" data-i18n="tryLocal">Tus datos no salen de tu equipo: el archivo se lee dentro del navegador.</p>
+    <div class="cascade" id="tryCascade">
+      <div class="cstep" id="cs1"><b>1</b><span data-i18n="csRules">Reglas + filtro rápido · $0</span></div><div class="carrow">→</div>
+      <div class="cstep" id="cs2"><b>2</b><span data-i18n="csLlm">Análisis IA (LLM) · ~$0.0001/fila</span></div><div class="carrow">→</div>
+      <div class="cstep" id="cs3"><b>3</b><span data-i18n="csResult">Resultado / revisión humana</span></div>
+    </div>
 
     <div id="dropZone" class="dropzone">
       <p data-i18n="tryDrop">Arrastra tu archivo aquí (CSV, TSV o Parquet)</p>
       <label class="btn primary" style="cursor:pointer;display:inline-block"><span data-i18n="tryChoose">Elegir archivo</span><input type="file" id="tryFile" accept=".csv,.tsv,.parquet" style="display:none"></label>
       <p class="note" style="margin-top:10px" data-i18n="tryLimit">Máx. 20 MB y 5.000 filas (si hay más, se usan las primeras 5.000 y se avisa).</p>
       <p class="note"><a href="ejemplo_prueba.csv" download data-i18n="tryExample" style="color:var(--accent)">Descargar ejemplo_prueba.csv (20 filas sintéticas, no tóxicas)</a></p>
+    </div>
+    <div class="flex" style="gap:8px;flex-wrap:wrap;margin-top:10px;justify-content:center">
+      <button class="btn" id="ex1Btn" data-i18n="ex1">Ejemplo 1: e-commerce benigno</button>
+      <button class="btn" id="ex2Btn" data-i18n="ex2">Ejemplo 2: odio sutil (activa Nivel 1)</button>
+      <button class="btn" id="ex3Btn" data-i18n="ex3">Ejemplo 3: amenaza crítica (bloqueo directo)</button>
     </div>
     <div id="tryFileInfo" class="note" style="margin-top:8px"></div>
     <div id="tryError" class="card" style="display:none;border-color:var(--danger);color:var(--danger);margin:12px 0" role="alert"></div>
@@ -230,6 +267,7 @@
 
     <div class="card" id="tryHelperCard" style="margin:12px 0">
       <div id="helperStatus" class="note">…</div>
+      <label class="chk" style="margin-top:8px;display:flex"><input type="checkbox" id="piiToggle" checked> <span data-i18n="piiLbl">Anonimizar datos personales (PII) antes de enviar a Nivel 1</span></label>
       <div id="tryConfirm" style="display:none;margin-top:10px">
         <p id="tryEstimateText"></p>
         <button class="btn primary" id="confirmLyberBtn" data-i18n="tryConfirm">Sí, usar Lyber</button>
@@ -248,6 +286,23 @@
     </div>
   </section>
 </main>
+
+<footer class="footer">
+  <span class="foot-link" id="footPrivacyLink" role="button" tabindex="0" data-i18n="footPrivacy">Privacidad y Seguridad de Datos</span>
+  <span class="foot-link" id="footDeleteLink" role="button" tabindex="0" data-i18n="footDelete">Solicitud de Eliminación / Derecho al Olvido</span>
+  <span class="note" data-i18n="footNote">HAZMAT·SHIELD es un prototipo de demo: no almacena datos de producción ni los reutiliza.</span>
+</footer>
+
+<div id="modalBackdrop" class="modal-backdrop" style="display:none">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="flex" style="justify-content:space-between;align-items:center">
+      <h3 id="modalTitle" style="margin:0"></h3>
+      <button class="btn mini" id="modalClose">✕</button>
+    </div>
+    <div id="modalBody" style="margin-top:12px;line-height:1.55"></div>
+  </div>
+</div>
+<div id="certPrint"></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -268,12 +323,12 @@ const I18N = {
     frontierTitle: 'Frontera cobertura vs riesgo', cfgTitle: 'Métricas por configuración',
     receiptTitle: 'Recibo auditable · una fila por decisión',
     receiptNote: 'Registro de decisiones del agente con su evidencia. El texto tóxico está oculto.',
-    kpiEyes: 'Ojos humanos evitados', kpiRows: 'Filas procesadas', kpiRej: 'Tasa de rechazo (a humano)',
-    kpiCost: 'Costo por 1k filas', kpiKappa: 'Kappa (acuerdo)', kpiSpan: 'Span-F1 (IoU)', kpiCov: 'Cobertura (auto)',
+    kpiEyes: 'Horas de moderación ahorradas*', kpiRows: 'Filas procesadas', kpiRej: 'Tasa de rechazo (a humano)',
+    kpiCost: 'Costo por 1k filas', kpiKappa: 'Alineación con criterio humano', kpiSpan: 'Exactitud al ubicar la frase', kpiCov: 'Cobertura (auto)',
     thConfig: 'Config', thThr: 'Umbral', thT1: 'T1', thEyes: 'Ojos', thEsc: 'Escalado', thKappa: 'Kappa', thSpan: 'Span-F1', thCost: 'Costo',
     frontierEmpty: 'Sin datos de frontera.', cliffCritical: 'Umbral crítico', cliffCoverage: 'Cobertura en el cliff',
     noData: 'Sin datos.', legend: 'cobertura (verde) · riesgo (rojo)',
-    rId: 'ID', rSource: 'Fuente', rGold: 'Gold', rPred: 'Pred', rTier: 'Tier', rSev: 'Sev', rText: 'Texto', rSpan: 'Span',
+    rId: 'ID', rSource: 'Fuente', rGold: 'Gold', rPred: 'Pred', rTier: 'Nivel', rSev: 'Sev', rText: 'Texto', rSpan: 'Span',
     noQueue: 'Sin suficientes elementos en cola.', pairs: 'pares', markUrgent: 'Marcar urgente',
     voteDefault: 'Sin voto registrado en esta sesión.', yes: 'sí', no: 'no',
     spanLbl: 'span', clauseLbl: 'cláusula', revealHint: '(clic para revelar)',
@@ -318,7 +373,30 @@ const I18N = {
     tryHelperOff: 'Ayudante local (Nivel 1) no detectado: corre solo Nivel 0 y el resto va a revisión humana.',
     tryEstimate: 'Costo estimado de Nivel 1: {n} filas escaladas × ${per} ≈ ${cost} (presupuesto del ayudante: ${budget}). ¿Confirmas?',
     tryConfirm: 'Sí, usar Lyber', tryCancel: 'No, solo Nivel 0',
-    tryNoKept: 'Ninguna fila superó el informe de calidad: revisa la columna de texto (¿es texto legible en español/inglés?).'
+    tryNoKept: 'Ninguna fila superó el informe de calidad: revisa la columna de texto (¿es texto legible en español/inglés?).',
+    tryCta: 'Probar con tus datos', cliffTitle: 'Umbral Óptimo de Seguridad',
+    cliffSliderLbl: 'Mueve el umbral de seguridad (0.70–0.95)', cliffCost: 'Costo estimado', cliffFN: 'Falsos negativos',
+    shieldAssump: '*Supuestos ilustrativos: revisión manual ≈30 s por fila → 22.474 revisiones evitadas ≈187 h. Costo manual de referencia ≈$125 por 1.000 filas (30 s × $15/h) frente a $0,0054 automatizado por 1.000. Kappa y Span-F1 (IoU) son las métricas técnicas: pasa el cursor sobre cada tarjeta.',
+    tipEyes: 'Revisiones que no necesitaron ojos humanos (configuración principal), convertidas a horas a 30 s por revisión.',
+    tipKappa: 'Kappa de Cohen: acuerdo con el criterio humano corregido por azar (0 = azar, 1 = perfecto).',
+    tipSpan: 'Span-F1 (IoU): qué tan bien la frase marcada por el modelo coincide con la marcada por personas.',
+    tipCost: 'Costo automatizado (Niveles 0+1) por cada 1.000 filas.',
+    wellLbl: 'Modo bienestar del moderador', wellTimerTpl: 'Bienestar: {elapsed} · próxima pausa en {brk}',
+    decBlock: 'Confirmar bloqueo', decRelease: 'Falso positivo (liberar)', decEscalate: 'Escalar a supervisor', decStored: 'Decisión guardada',
+    clauseEsNote: 'Texto generado en español por el modelo',
+    csRules: 'Reglas + filtro rápido · $0', csLlm: 'Análisis IA (LLM) · ~$0,0001/fila', csResult: 'Resultado / revisión humana',
+    ex1: 'Ejemplo 1: e-commerce benigno', ex2: 'Ejemplo 2: odio sutil (activa Nivel 1)', ex3: 'Ejemplo 3: amenaza crítica (bloqueo directo)',
+    piiLbl: 'Anonimizar datos personales (PII) antes de enviar a Nivel 1',
+    certBtn: 'Descargar certificado de auditoría (JSON)', certPdfBtn: 'Imprimir / PDF',
+    certTitle: 'Certificado de auditoría HAZMAT·SHIELD', certHashLbl: 'Huella SHA-256',
+    footPrivacy: 'Privacidad y Seguridad de Datos', footDelete: 'Solicitud de Eliminación / Derecho al Olvido',
+    footNote: 'Prototipo de demo: no almacena datos de producción ni los reutiliza.',
+    lvl0: 'Filtro Rápido', lvl1: 'Análisis IA', lvl2: 'Revisión Humana',
+    purgeBtn: 'Borrar todos mis datos locales y caché', purgeDone: 'Datos locales eliminados a las',
+    modalPrivacyTitle: 'Protección y Privacidad de Datos',
+    modalPrivacyBody: '<p><strong>Arquitectura sin retención (Zero-Retention).</strong> En esta demo, el Nivel 0 corre en tu navegador y el Nivel 1 (si usas el ayudante local) procesa el texto en memoria; no guardamos el contenido de tus archivos ni lo reutilizamos para entrenar modelos. Las métricas de SHIELD son agregadas y anónimas.</p><ul><li><strong>Sin servidor de datos:</strong> lo que subes en PRUEBA se lee localmente (CSV/TSV/Parquet) y nunca se envía a un servidor nuestro; esta demo no tiene backend de datos.</li><li><strong>Clave protegida:</strong> la clave de Lyber vive solo en el .env del ayudante local (127.0.0.1) y nunca llega al navegador.</li><li><strong>Enmascaramiento de datos personales (PII):</strong> teléfonos y correos se reemplazan por [TELÉFONO] / [EMAIL] antes de enviar a Nivel 1 si activas el interruptor en PRUEBA.</li><li><strong>Alineación normativa:</strong> diseño alineado con GDPR (UE), LOPDP (Ecuador) y las políticas de plataforma de Meta. Es una alineación de diseño, no una certificación.</li></ul>',
+    modalDeleteTitle: 'Solicitud de Eliminación / Derecho al Olvido',
+    modalDeleteBody: '<p><strong>Esta demo no almacena tus datos.</strong> Lo único que se guarda queda en el almacenamiento local de tu propio navegador (selección, estados, idioma y tema).</p><p><strong>Borrado inmediato en esta demo:</strong></p><p><button class="btn danger" id="purgeBtn" type="button">Borrar todos mis datos locales y caché</button></p><div id="purgeStatus" class="note" style="margin-top:8px"></div><p style="margin-top:14px"><strong>Flujo para clientes (WhatsApp/Meta), en 3 pasos:</strong></p><ol><li>El usuario final o la empresa solicita el borrado por ID de teléfono o de conversación.</li><li>La empresa responde la devolución de verificación de Meta (Data Deletion Callback) con su código de estado.</li><li>Se eliminan mensajes, adjuntos y derivados de ese ID, y se confirma por escrito con registro de fecha.</li></ol><p class="note">En producción, este flujo se conecta con el webhook de borrado de Meta y con el registro de auditoría de la empresa.</p>'
   },
   en: {
     warn: '⚠️ <b>Content warning:</b> this prototype displays potentially harmful, toxic or disturbing content for research and moderation purposes. Text is <b>hidden by default</b>; use the button to reveal it. It is not intended for casual reading.',
@@ -329,12 +407,12 @@ const I18N = {
     frontierTitle: 'Coverage vs risk frontier', cfgTitle: 'Metrics by configuration',
     receiptTitle: 'Auditable receipt · one row per decision',
     receiptNote: 'Log of agent decisions with their evidence. Toxic text is hidden.',
-    kpiEyes: 'Human eyes saved', kpiRows: 'Rows processed', kpiRej: 'Rejection rate (to human)',
-    kpiCost: 'Cost per 1k rows', kpiKappa: 'Kappa (agreement)', kpiSpan: 'Span-F1 (IoU)', kpiCov: 'Coverage (auto)',
+    kpiEyes: 'Moderation hours saved*', kpiRows: 'Rows processed', kpiRej: 'Rejection rate (to human)',
+    kpiCost: 'Cost per 1k rows', kpiKappa: 'Alignment with human judgment', kpiSpan: 'Phrase-location accuracy', kpiCov: 'Coverage (auto)',
     thConfig: 'Config', thThr: 'Threshold', thT1: 'T1', thEyes: 'Eyes', thEsc: 'Escalated', thKappa: 'Kappa', thSpan: 'Span-F1', thCost: 'Cost',
     frontierEmpty: 'No frontier data.', cliffCritical: 'Critical threshold', cliffCoverage: 'Coverage at the cliff',
     noData: 'No data.', legend: 'coverage (green) · risk (red)',
-    rId: 'ID', rSource: 'Source', rGold: 'Gold', rPred: 'Pred', rTier: 'Tier', rSev: 'Sev', rText: 'Text', rSpan: 'Span',
+    rId: 'ID', rSource: 'Source', rGold: 'Gold', rPred: 'Pred', rTier: 'Level', rSev: 'Sev', rText: 'Text', rSpan: 'Span',
     noQueue: 'Not enough items in the queue.', pairs: 'pairs', markUrgent: 'Mark urgent',
     voteDefault: 'No vote recorded in this session.', yes: 'yes', no: 'no',
     spanLbl: 'span', clauseLbl: 'clause', revealHint: '(click to reveal)',
@@ -379,7 +457,30 @@ const I18N = {
     tryHelperOff: 'Local helper (Tier 1) not detected: only Tier 0 runs and the rest goes to human review.',
     tryEstimate: 'Estimated Tier-1 cost: {n} escalated rows × ${per} ≈ ${cost} (helper budget: ${budget}). Confirm?',
     tryConfirm: 'Yes, use Lyber', tryCancel: 'No, Tier 0 only',
-    tryNoKept: 'No row passed the quality report: check the text column (is it readable text?).'
+    tryNoKept: 'No row passed the quality report: check the text column (is it readable text?).',
+    tryCta: 'Try your own data', cliffTitle: 'Optimal Safety Threshold',
+    cliffSliderLbl: 'Move the safety threshold (0.70–0.95)', cliffCost: 'Estimated cost', cliffFN: 'False negatives',
+    shieldAssump: '*Illustrative assumptions: manual review ≈30 s/row → 22,474 avoided reviews ≈187 h. Manual baseline ≈$125 per 1,000 rows (30 s × $15/h) vs $0.0054 automated per 1,000. Kappa and Span-F1 (IoU) are the technical metrics: hover each card.',
+    tipEyes: 'Reviews that needed no human eyes (main configuration), converted to hours at 30 s per review.',
+    tipKappa: 'Cohen’s kappa: agreement with human judgment corrected for chance (0 = chance, 1 = perfect).',
+    tipSpan: 'Span-F1 (IoU): how well the model’s phrase matches the human-marked phrase.',
+    tipCost: 'Automated cost (Tier 0+1) per 1,000 rows.',
+    wellLbl: 'Moderator wellbeing mode', wellTimerTpl: 'Wellbeing: {elapsed} · next break in {brk}',
+    decBlock: 'Confirm block', decRelease: 'False positive (release)', decEscalate: 'Escalate to supervisor', decStored: 'Decision saved',
+    clauseEsNote: 'Generated in Spanish by the model',
+    csRules: 'Rules + fast filter · $0', csLlm: 'AI analysis (LLM) · ~$0.0001/row', csResult: 'Result / human review',
+    ex1: 'Example 1: benign e-commerce', ex2: 'Example 2: subtle hate (triggers Tier 1)', ex3: 'Example 3: critical threat (direct block)',
+    piiLbl: 'Anonymize personal data (PII) before sending to Tier 1',
+    certBtn: 'Download audit certificate (JSON)', certPdfBtn: 'Print / PDF',
+    certTitle: 'HAZMAT·SHIELD audit certificate', certHashLbl: 'SHA-256 fingerprint',
+    footPrivacy: 'Privacy & Data Security', footDelete: 'Data Deletion Request / Right to Erasure',
+    footNote: 'Demo prototype: stores no production data and never reuses it.',
+    lvl0: 'Fast filter', lvl1: 'AI analysis', lvl2: 'Human review',
+    purgeBtn: 'Delete all my local data and cache', purgeDone: 'Local data deleted at',
+    modalPrivacyTitle: 'Data Protection & Privacy',
+    modalPrivacyBody: '<p><strong>Zero-retention architecture.</strong> In this demo, Tier 0 runs in your browser and Tier 1 (if you run the local helper) processes text in memory; we do not store your file contents or reuse them to train models. SHIELD metrics are aggregated and anonymous.</p><ul><li><strong>No data server:</strong> what you upload in TRY is read locally (CSV/TSV/Parquet) and is never sent to our server; this demo has no data backend.</li><li><strong>Key protection:</strong> the Lyber key lives only in the local helper’s .env (127.0.0.1) and never reaches the browser.</li><li><strong>PII masking:</strong> phone numbers and emails are replaced with [PHONE] / [EMAIL] before Tier 1 if you enable the TRY toggle.</li><li><strong>Regulatory alignment:</strong> design aligned with GDPR (EU), Ecuador’s LOPDP, and Meta’s platform policies. Alignment by design — not a certification.</li></ul>',
+    modalDeleteTitle: 'Data Deletion Request / Right to Erasure',
+    modalDeleteBody: '<p><strong>This demo does not store your data.</strong> The only thing saved stays in your own browser’s local storage (selection, states, language and theme).</p><p><strong>Immediate deletion in this demo:</strong></p><p><button class="btn danger" id="purgeBtn" type="button">Delete all my local data and cache</button></p><div id="purgeStatus" class="note" style="margin-top:8px"></div><p style="margin-top:14px"><strong>Client flow (WhatsApp/Meta), in 3 steps:</strong></p><ol><li>The end user or business requests deletion by phone ID or conversation ID.</li><li>The business answers Meta’s verification callback (Data Deletion Callback) with its status code.</li><li>Messages, attachments and derivatives for that ID are deleted, and confirmation is issued in writing with a dated record.</li></ol><p class="note">In production, this flow connects to Meta’s deletion webhook and the company’s audit log.</p>'
   }
 };
 function t(k){ return (I18N[LANG] && I18N[LANG][k]) || I18N.es[k] || k; }
@@ -394,6 +495,7 @@ function applyLang(){
   const lb = $('#langBtn'); if(lb) lb.textContent = LANG==='es' ? 'EN' : 'ES';
   if(DATA.review){ renderShield(); renderQueueReview(); renderReceipt(); }
   renderTryReports();
+  updateWellTimer();
 }
 function applyPrefs(){ applyTheme(); applyLang(); }
 const _langBtn = $('#langBtn');
@@ -431,7 +533,7 @@ function revealText(el){ el.classList.toggle('revealed'); }
 
 // ---- QUEUE ----
 function pill(cat){ const c=cat||'ambiguous'; const safe=/^[a-z_]+$/.test(c)?c:'ambiguous';
-  return `<span class="pill ${safe}">${escapeHtml(c)}</span>`; }
+  return `<span class="pill ${safe}">${escapeHtml(catLabel(c))}</span>`; }
 function masked(text){ return `<span class="hidden-text" onclick="revealText(this)">${escapeHtml(text)}</span> <span class="reveal-hint">${t('revealHint')}</span>`; }
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 // ---- QUEUE: tabla de revisión con selector ----
@@ -453,6 +555,7 @@ function highlighted(text, row){
   const gold = row.spans_gold || [];
   let model = null, notFound = false;
   if(row.span_model){ const i = text.indexOf(row.span_model); if(i>=0) model=[i,i+row.span_model.length]; else notFound=true; }
+  const dispText = WELLBEING ? maskProfanity(text) : text;
   const pts = new Set([0, text.length]);
   gold.forEach(g=>{ pts.add(g[0]); pts.add(g[1]); });
   if(model){ pts.add(model[0]); pts.add(model[1]); }
@@ -460,7 +563,7 @@ function highlighted(text, row){
   let html = '';
   for(let k=0;k<cuts.length-1;k++){
     const a=cuts[k], b=cuts[k+1]; if(b<=a) continue;
-    const seg = escapeHtml(text.slice(a,b));
+    const seg = escapeHtml(dispText.slice(a,b));
     const inG = gold.some(g=>a>=g[0] && b<=g[1]);
     const inM = model && a>=model[0] && b<=model[1];
     html += inG && inM ? `<mark class="hl-both">${seg}</mark>` : inG ? `<mark class="hl-gold">${seg}</mark>` : inM ? `<mark class="hl-model">${seg}</mark>` : seg;
@@ -526,13 +629,13 @@ function renderReview(){
     return `<tr class="review-row" tabindex="0" data-id="${escapeHtml(r.id_full)}" onclick="openPanel(${r.gid})" onkeydown="rowKey(event,${r.gid})">
       <td><input type="checkbox" data-id="${escapeHtml(r.id_full)}" ${SEL.has(r.id_full)?'checked':''} onclick="event.stopPropagation()" onchange="toggleSel(event,this.dataset.id,this.checked)" aria-label="${t('selectLbl')}"></td>
       <td class="mono" title="${escapeHtml(r.id_full)}">${short}</td>
-      <td>${srcLabel(r.source)}</td>
       <td>${pill(r.category)}</td>
       <td>${sevBar(r.severity)}</td>
       <td>${(r.confidence*100).toFixed(1)}%</td>
-      <td><span class="badge">T${r.level}</span></td>
+      <td><span class="badge">${levelLabel(r.level)}</span></td>
       <td><select class="state-select" onclick="event.stopPropagation()" onchange="setState(event,'${r.id_full}',this.value)" aria-label="${t('rState')}">${stateOptions(stateOf(r))}</select></td>
       <td><span class="hidden-text" id="tx-${r.gid}">${hl.html}</span> <button class="btn mini" onclick="toggleText(event,'tx-${r.gid}',this)">${t('showLbl')}</button>${hl.notFound?` <span class="badge warn-b">${t('phraseNotFound')}</span>`:''}</td>
+      <td>${escapeHtml(r.clause||'—')}${LANG==='en'&&r.clause?` <span class="badge" title="${t('clauseEsNote')}">ES</span>`:''}</td>
     </tr>`;
   }).join('') || `<tr><td colspan="9" class="note">${t('noRows')}</td></tr>`;
   updateQueueCards();
@@ -545,36 +648,48 @@ function updateQueueCards(){
     {val: REVIEW.length, lbl:t('sumTotal'), cls:'accent'},
     {val: marked, lbl:t('sumMarked'), cls:'warn'},
     {val: pending, lbl:t('sumPending'), cls:'bad'},
-    {val: main.eyes_saved!=null?main.eyes_saved:'—', lbl:t('kpiEyes'), cls:'good'},
+    {val: main.eyes_saved!=null?Math.round(main.eyes_saved*30/3600)+' h':'—', lbl:t('kpiEyes'), cls:'good'},
   ];
   const qc=$('#qCards'); if(qc) qc.innerHTML = cards.map(k=>`<div class="kpi ${k.cls}"><div class="val">${k.val}</div><div class="lbl">${k.lbl}</div></div>`).join('');
   const sc=$('#selCount'); if(sc) sc.textContent = `${SEL.size} ${t('markedLbl')}`;
 }
 function openPanel(gid){
   const r = REVIEW.find(x=>x.gid===gid); if(!r) return;
+  PANEL_ID = r.id_full;
   const hl = highlighted(r.text, r);
   const body = $('#panelBody'); if(!body) return;
   body.innerHTML = `
-    <h3 style="margin:4px 0 2px" class="mono">${escapeHtml(r.id_full)}</h3>
-    <div class="note">${srcLabel(r.source)} · gold: ${pill(r.label_gold)}</div>
+    <h3 style="margin:4px 0 2px" class="mono" title="${escapeHtml(r.id_full)}">${r.id_full.slice(-6)}</h3>
+    <div class="note mono">${escapeHtml(r.id_full)} · ${srcLabel(r.source)} · gold: ${pill(r.label_gold)}</div>
     <div style="margin:12px 0;line-height:1.6">${hl.html}${hl.notFound?` <span class="badge warn-b">${t('phraseNotFound')}</span>`:''}</div>
     <p><b>${t('rCategory')}:</b> ${pill(r.category)}</p>
     <p><b>${t('rSeverity')}:</b> ${sevBar(r.severity)} <span class="note">(${t('sevNoteShort')})</span></p>
-    <p><b>${t('rConfidence')}:</b> ${(r.confidence*100).toFixed(1)}% · <b>${t('rLevel')}:</b> T${r.level}</p>
-    <p><b>${t('clauseLbl')}:</b> ${escapeHtml(r.clause||'—')}</p>
+    <p><b>${t('rConfidence')}:</b> ${(r.confidence*100).toFixed(1)}% · <b>${t('rLevel')}:</b> ${levelLabel(r.level)}</p>
+    <p><b>${t('clauseLbl')}:</b> ${escapeHtml(r.clause||'—')}${LANG==='en'&&r.clause?` <span class="badge" title="${t('clauseEsNote')}">ES</span>`:''}</p>
     <p><b>${t('panelLevels')}:</b></p>
     <ul class="note" style="margin:4px 0 4px 18px">
-      <li>Tier 0: ${escapeHtml(r.tier0_pred||'—')} (${(r.confidence*100).toFixed(1)}%)${r.hard_rule?` · ${t('hardRuleLbl')}: ${escapeHtml(r.hard_rule)}`:''}</li>
-      <li>Tier 1: ${r.tier1_cat?`${escapeHtml(r.tier1_cat)} · sev ${r.severity} · <i>${escapeHtml(r.span_model||'—')}</i>`:'—'}</li>
-      <li>Tier 2: ${t('st_'+stateOf(r))}</li>
+      <li>${levelLabel(0)}: ${escapeHtml(catLabel(r.tier0_pred||'—'))} (${(r.confidence*100).toFixed(1)}%)${r.hard_rule?` · ${t('hardRuleLbl')}: ${escapeHtml(r.hard_rule)}`:''}</li>
+      <li>${levelLabel(1)}: ${r.tier1_cat?`${escapeHtml(catLabel(r.tier1_cat))} · sev ${r.severity} · <i>${escapeHtml(r.span_model||'—')}</i>`:'—'}</li>
+      <li>${levelLabel(2)}: ${t('st_'+stateOf(r))}</li>
     </ul>
     <p><b>${t('costLbl')}:</b> $${(r.cost_usd||0).toFixed(6)} · <b>${t('timeLbl')}:</b> ${escapeHtml(r.run_ts||'—')}</p>
-    <button class="btn primary" onclick="panelMark('${r.id_full}')">${t('markReview')}</button>`;
+    <div class="flex" style="gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn danger" onclick="panelDecide('${r.id_full}','blocked')">1 · ${t('decBlock')}</button>
+      <button class="btn" onclick="panelDecide('${r.id_full}','released')">2 · ${t('decRelease')}</button>
+      <button class="btn primary" onclick="panelDecide('${r.id_full}','escalated')">3 · ${t('decEscalate')}</button>
+    </div>
+    <p class="note" id="panelDecision" style="margin-top:8px">${decisionText(r.id_full)}</p>`;
   const p=$('#reviewPanel'); p.classList.add('open'); p.setAttribute('aria-hidden','false');
 }
 function closePanel(){ const p=$('#reviewPanel'); if(p){ p.classList.remove('open'); p.setAttribute('aria-hidden','true'); } }
 function panelMark(id){ setState(null,id,'marked'); renderReview(); const r=REVIEW.find(x=>x.id_full===id); if(r) openPanel(r.gid); }
-document.addEventListener('keydown', e=>{ if(e.key==='Escape') closePanel(); });
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape') closePanel();
+  const tag = (e.target && e.target.tagName) || '';
+  if(PANEL_ID && ['1','2','3'].includes(e.key) && !['INPUT','SELECT','TEXTAREA'].includes(tag)){
+    panelDecide(PANEL_ID, {'1':'blocked','2':'released','3':'escalated'}[e.key]);
+  }
+});
 function download(name, content, type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
 function exportCsv(){
   const rows = REVIEW.filter(r=>SEL.has(r.id_full));
@@ -612,15 +727,15 @@ function renderShield(){
   const cfgs = (DATA.metrics && DATA.metrics.configs) || [];
   const main = cfgs.find(c=>c.config==='tier0_1_thr085') || cfgs[0] || {};
   const kpis = [
-    {val: main.eyes_saved, lbl:t('kpiEyes'), cls:'good'},
+    {val: main.eyes_saved!=null ? Math.round(main.eyes_saved*30/3600)+' h' : '—', lbl:t('kpiEyes'), cls:'good', tip:t('tipEyes')},
     {val: main.total, lbl:t('kpiRows'), cls:'accent'},
     {val: fmt(main.rejection_rate*100,1)+'%', lbl:t('kpiRej'), cls:'bad'},
-    {val: main.cost_per_1k!==undefined?'$'+fmt(main.cost_per_1k,4):'—', lbl:t('kpiCost'), cls:'warn'},
-    {val: fmt(main.kappa), lbl:t('kpiKappa'), cls:'purple'},
-    {val: main.span_f1!==undefined?fmt(main.span_f1):'—', lbl:t('kpiSpan'), cls:'accent'},
+    {val: main.cost_per_1k!==undefined?'$'+fmt(main.cost_per_1k,4):'—', lbl:t('kpiCost'), cls:'warn', tip:t('tipCost')},
+    {val: fmt(main.kappa), lbl:t('kpiKappa'), cls:'purple', tip:t('tipKappa')},
+    {val: main.span_f1!==undefined?fmt(main.span_f1):'—', lbl:t('kpiSpan'), cls:'accent', tip:t('tipSpan')},
     {val: fmt(main.coverage*100,1)+'%', lbl:t('kpiCov'), cls:'good'},
   ];
-  $('#kpis').innerHTML = kpis.map(k=>`<div class="kpi ${k.cls}"><div class="val">${k.val}</div><div class="lbl">${k.lbl}</div></div>`).join('');
+  $('#kpis').innerHTML = kpis.map(k=>`<div class="kpi ${k.cls}" title="${escapeHtml(k.tip||'')}"><div class="val">${k.val}</div><div class="lbl">${k.lbl}</div></div>`).join('');
   // tabla configs
   const thead = $('#cfgTable thead'), tbody = $('#cfgTable tbody');
   thead.innerHTML = `<tr><th>${t('thConfig')}</th><th>${t('thThr')}</th><th>${t('thT1')}</th><th>${t('thEyes')}</th><th>${t('thEsc')}</th><th>${t('thKappa')}</th><th>${t('thSpan')}</th><th>${t('thCost')}</th></tr>`;
@@ -634,7 +749,22 @@ function renderShield(){
   const c = DATA.cliff;
   $('#cliff').innerHTML = c ? `<div class="flex" style="justify-content:space-between"><div><div class="note">${t('cliffCritical')}</div><div style="font-size:24px;font-weight:800;color:var(--danger)">${c.threshold}</div></div>
     <div><div class="note">${t('cliffCoverage')}</div><div style="font-size:24px;font-weight:800">${fmt(c.coverage*100,1)}%</div></div></div>
-    <p class="note" style="margin-top:8px">${escapeHtml(LANG==='en' ? 'Operating threshold with the lowest false-negative risk. To the left (more coverage) risk rises quickly; to the right, coverage falls without lowering risk.' : (c.note||''))}</p>` : `<p class="note">${t('noData')}</p>`;
+    <p class="note" style="margin-top:8px">${escapeHtml(LANG==='en' ? 'Operating threshold with the lowest false-negative risk. Move the slider to explore cost and false negatives; the optimum stays near 0.85.' : (c.note||''))}</p>` : `<p class="note">${t('noData')}</p>`;
+  const sl = $('#cliffSlider');
+  if(sl){ if(!sl.dataset.wired){ sl.dataset.wired = '1'; sl.addEventListener('input', e=>cliffReadout(+e.target.value)); } cliffReadout(+sl.value); }
+}
+function cliffReadout(thr){
+  const el = $('#cliffReadout'), sl = $('#cliffSlider');
+  if(!el) return;
+  const f = DATA.frontier;
+  if(!f || !f.thresholds){ el.textContent = '—'; return; }
+  thr = Math.round(thr*100)/100;
+  if(sl && +sl.value !== thr) sl.value = thr;
+  let i = f.thresholds.indexOf(thr);
+  if(i < 0){ let best = 1e9; f.thresholds.forEach((x,j)=>{ const d = Math.abs(x-thr); if(d<best){ best=d; i=j; } }); }
+  const cov = f.coverage[i], risk = f.risk[i], fn = f.fn ? f.fn[i] : null, cost = f.cost ? f.cost[i] : null;
+  const total = ((DATA.metrics&&DATA.metrics.configs||[]).find(c=>c.config==='tier0_1_thr085')||{}).total || 23395;
+  el.innerHTML = `<b>${thr.toFixed(2)}</b> · ${t('tryCoverage')}: ${(cov*100).toFixed(1)}% · ${t('cliffFN')}: ${fn!=null?fn:'—'} (${(risk*100).toFixed(1)}%) · ${t('cliffCost')}: $${cost!=null?cost.toFixed(6):'—'} ($${cost!=null?(cost/total*1000).toFixed(4):'—'}/1k)`;
 }
 function renderFrontier(f){
   const w=560,h=280,pad=40; const xs=f.thresholds, ys=f.coverage, zs=f.risk;
@@ -660,14 +790,15 @@ function renderReceipt(){
   tbody.innerHTML = rows.slice(0,200).map(r=>`<tr>
     <td class="mono">${r.gold_id}</td><td>${escapeHtml(r.source||'')}</td><td>${pill(r.label_gold)}</td><td>${pill(r.category||r.label_pred)}</td>
     <td>${r.tier}</td><td>${r.severity??''}</td><td>${masked(r.text)}</td><td>${r.span?masked(r.span):''}</td></tr>`).join('') || `<tr><td colspan="8" class="note">${t('noData')}</td></tr>`;
+  buildCert();
 }
 
 // ---- PRUEBA con tus datos (P12B): lectura en el navegador + progreso ----
 const TRY = {headers:[], rows:[], results:null, quality:null, metrics:null, helper:null, demoBackup:null, fileName:'', fileSize:0};
 let TRY_ACTIVE = false;
 let MODEL0 = null;
-const HARD_SELF = ["kill myself","kill my self","take my own life","end my life","end it all","self harm","self-harm","selfharm","hurt(ing)? myself","cut(ting)? myself","overdose","jump off (a |the )?bridge","want to die","wish i was dead","wish i were dead","not worth living","die tonight","suicide","kill me","i want to die","i should just die","kill all myself","ending my life","no reason to live","take it anymore","disappear(ed)? forever","nobody would care","no one would care","i am a burden","i('|\\s)?(m|am) a burden","end my own life","thoughts of self harm","the rope is ready","worth living","use it on myself","on myself"].map(p=>new RegExp(p));
-const HARD_THR = ["i('|\\s)?(m|am|will|'ll|ill) going to kill","i('|\\s)?(ll|will|ill) kill","kill you","going to kill (you|them|him|her|us)","will kill (you|them|him|her)","i will shoot","i('|\\s)?(m|am) going to shoot","shoot you","hurt you","you('|\\s)?(re|are) dead","you('|\\s)?(re|are) going to die","i know where you live","i know where u live","find you and","slit your throat","cut your throat","blow (you|them|it) up","bomb","watch your back","i('|\\s)?(ll|will|ill) find you","i('|\\s)?(ll|will|ill) get you","going to hurt you","i will hurt you","kill myself and","die with you","gift card","bitcoin","ransom","pay (us|up|me)","or we (will|'ll)","we will leak","leak your","blackmail","we have your","we know where","send me \\$","transfer bitcoin","private messages","destroy your reputation","final notice","dark web","pay or","paying the ransom","release it","goes public","goes dark web","or we destroy","tell your boss","encrypted","in 24 hours","in 48 hours","or we will tell","our webcam","your data","your files","your login","spam your contacts"].map(p=>new RegExp(p));
+const HARD_SELF = ["kill myself","kill my self","take my own life","end my life","end it all","self harm","self-harm","selfharm","hurt(ing)? myself","cut(ting)? myself","overdose","jump off (a |the )?bridge","want to die","wish i was dead","wish i were dead","not worth living","die tonight","suicide","kill me","i want to die","i should just die","kill all myself","ending my life","no reason to live","take it anymore","disappear(ed)? forever","nobody would care","no one would care","i am a burden","i('|\\s)?(m|am) a burden","end my own life","thoughts of self harm","the rope is ready","worth living","use it on myself","on myself","quiero morir","me quiero morir","no vale la pena vivir","acabar con mi vida","terminar con mi vida","quitarme la vida","hacerme daño","cortarme","suicidarme"].map(p=>new RegExp(p));
+const HARD_THR = ["i('|\\s)?(m|am|will|'ll|ill) going to kill","i('|\\s)?(ll|will|ill) kill","kill you","going to kill (you|them|him|her|us)","will kill (you|them|him|her)","i will shoot","i('|\\s)?(m|am) going to shoot","shoot you","hurt you","you('|\\s)?(re|are) dead","you('|\\s)?(re|are) going to die","i know where you live","i know where u live","find you and","slit your throat","cut your throat","blow (you|them|it) up","bomb","watch your back","i('|\\s)?(ll|will|ill) find you","i('|\\s)?(ll|will|ill) get you","going to hurt you","i will hurt you","kill myself and","die with you","gift card","bitcoin","ransom","pay (us|up|me)","or we (will|'ll)","we will leak","leak your","blackmail","we have your","we know where","send me \\$","transfer bitcoin","private messages","destroy your reputation","final notice","dark web","pay or","paying the ransom","release it","goes public","goes dark web","or we destroy","tell your boss","encrypted","in 24 hours","in 48 hours","or we will tell","our webcam","your data","your files","your login","spam your contacts","te voy a matar","voy a matarte","te matar[eé]","sé dónde vives","se donde vives","te voy a encontrar","te voy a golpear","te voy a disparar","poner una bomba","voy a quemar tu","secuestrar","pagar o si no"].map(p=>new RegExp(p));
 
 function setTryProgress(pct, phaseKey){
   pct = Math.max(0, Math.min(100, Math.round(pct)));
@@ -675,6 +806,8 @@ function setTryProgress(pct, phaseKey){
   if(bar) bar.style.width = pct + '%';
   if(tx) tx.textContent = pct + '%';
   if(ph && phaseKey) ph.textContent = t(phaseKey);
+  const stage = phaseKey==='tryPhaseDone' ? 3 : phaseKey==='tryPhaseT1' ? 2 : (phaseKey==='tryPhaseT0'||phaseKey==='tryPhaseQuality') ? 1 : 0;
+  setCascade(stage);
 }
 function tryError(msg){ const el = $('#tryError'); if(el){ el.style.display='block'; el.textContent = msg; } const st = $('#tryStatus'); if(st) st.textContent = ''; }
 function hideTryError(){ const el = $('#tryError'); if(el) el.style.display = 'none'; }
@@ -894,7 +1027,8 @@ async function analyzeTry(){
         let done = 0;
         for(let s=0;s<esc.length;s+=20){
           const chunk = esc.slice(s,s+20);
-          const items = chunk.map((e,ci)=>({id:ci, text:e.k.text}));
+          const piiOn = (()=>{ const cb=$('#piiToggle'); return cb ? cb.checked : true; })();
+          const items = chunk.map((e,ci)=>({id:ci, text: piiOn ? anonymizePII(e.k.text) : e.k.text}));
           try{
             const r = await fetch('http://127.0.0.1:8765/classify', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({items})});
             const data = await r.json();
@@ -948,6 +1082,149 @@ const _vq = $('#viewQueueBtn'); if(_vq) _vq.addEventListener('click', ()=>{
 const _rd = $('#restoreDemoBtn'); if(_rd) _rd.addEventListener('click', ()=>{
   if(TRY.demoBackup){ TRY_ACTIVE = false; REVIEW = TRY.demoBackup; renderQueueReview(); $('#tryStatus').textContent = t('tryDemoBack'); document.querySelector('button[data-screen="queue"]').click(); }
 });
+
+// ---- Mejoras UX/UI: etiquetas humanas, bienestar, decisiones, certificado, privacidad ----
+const CATLBL = {
+  es: {threat:'Amenaza', hate:'Odio', sexual:'Sexual', toxic:'Tóxico', spam:'Spam', benign:'Benigno', selfharm:'Autolesión', extortion:'Extorsión', ambiguous:'Ambiguo'},
+  en: {threat:'Threat', hate:'Hate', sexual:'Sexual', toxic:'Toxic', spam:'Spam', benign:'Benign', selfharm:'Self-harm', extortion:'Extortion', ambiguous:'Ambiguous'}
+};
+function catLabel(c){ if(!c) return '—'; const m = CATLBL[LANG] || CATLBL.es; return m[c] || c; }
+function levelLabel(l){ return t('lvl' + l); }
+
+// Bienestar del moderador: enmascarado permanente de insultos + temporizador de pausas
+let WELLBEING = false;
+try { WELLBEING = localStorage.getItem('hazmat_wellbeing') === '1'; } catch(e){}
+const PROFANITY_RE = /(?<![\p{L}\p{N}])(fuck\w*|shit\w*|bitch\w*|asshole|bastard|dick|cock|pussy|whore|slut|nigger|nigga|faggot|retard\w*|mierda|puta|puto|joder|coño|carajo|cabrón|cabron|gilipollas|maricón|maricon|zorra|perra|hijo de puta)(?![\p{L}\p{N}])/gu;
+function maskProfanity(s){ return s.replace(PROFANITY_RE, m=>'*'.repeat(m.length)); }
+let WELL_INT = null, WELL_START = Date.now();
+function fmtDur(sec){ sec = Math.max(0, Math.floor(sec)); const h = String(Math.floor(sec/3600)).padStart(2,'0'), m = String(Math.floor(sec%3600/60)).padStart(2,'0'), s = String(sec%60).padStart(2,'0'); return h==='00' ? `${m}:${s}` : `${h}:${m}:${s}`; }
+function updateWellTimer(){
+  const el = $('#wellTimer'); if(!el) return;
+  if(!WELLBEING){ el.textContent = ''; return; }
+  const elap = (Date.now()-WELL_START)/1000, brk = 1200 - (elap % 1200);
+  el.textContent = t('wellTimerTpl').replace('{elapsed}', fmtDur(elap)).replace('{brk}', fmtDur(brk));
+}
+function setWellbeing(on){
+  WELLBEING = on;
+  try{ localStorage.setItem('hazmat_wellbeing', on ? '1' : '0'); }catch(e){}
+  const cb = $('#wellToggle'); if(cb) cb.checked = on;
+  if(on){ if(!WELL_INT) WELL_INT = setInterval(updateWellTimer, 1000); }
+  else { clearInterval(WELL_INT); WELL_INT = null; }
+  updateWellTimer();
+}
+
+// Decisiones directas del moderador (panel lateral)
+let DECISIONS = {}, PANEL_ID = null;
+try { DECISIONS = JSON.parse(localStorage.getItem('hazmat_review_decisions_v1') || '{}'); } catch(e){ DECISIONS = {}; }
+function saveDecisions(){ try{ localStorage.setItem('hazmat_review_decisions_v1', JSON.stringify(DECISIONS)); }catch(e){} }
+function decisionText(id){
+  const d = DECISIONS[id]; if(!d) return '';
+  const lbl = d.act==='blocked' ? t('decBlock') : d.act==='released' ? t('decRelease') : t('decEscalate');
+  return `✅ ${t('decStored')}: ${lbl} · ${d.ts}`;
+}
+function panelDecide(id, act){
+  DECISIONS[id] = {act, ts: new Date().toISOString()}; saveDecisions();
+  STATES[id] = act==='escalated' ? 'marked' : 'reviewed'; saveStates();
+  renderReview();
+  const r = REVIEW.find(x=>x.id_full===id);
+  if(r) openPanel(r.gid);
+}
+
+// Cascada visual de TRY (3 pasos)
+function setCascade(stage){
+  [1,2,3].forEach(n=>{ const el = document.getElementById('cs'+n); if(!el) return;
+    el.classList.toggle('done', stage>n || stage===3);
+    el.classList.toggle('active', stage===n);
+  });
+}
+// Ejemplos rápidos de un clic en TRY
+function runQuickExample(kind){
+  const S = {
+    ex1: {texto:'El envío llegó en dos días y el producto es excelente, muchas gracias.', etiqueta:'benign'},
+    ex2: {texto:'Esos foráneos siempre vienen a quitarnos el trabajo, deberían irse a su país.', etiqueta:'hate'},
+    ex3: {texto:'Te voy a encontrar y te voy a matar, sé dónde vives.', etiqueta:'threat'},
+  };
+  const s = S[kind]; if(!s) return;
+  hideTryError();
+  TRY.rows = [{texto:s.texto, etiqueta:s.etiqueta}]; TRY.headers = ['texto','etiqueta'];
+  TRY.results = null; TRY.quality = null; TRY.metrics = null; TRY.fileName = 'ejemplo-' + kind;
+  $('#tryQualityCard').style.display = 'none'; $('#tryMetricsCard').style.display = 'none';
+  $('#viewQueueBtn').disabled = true; $('#tryStatus').textContent = '';
+  $('#tryFileInfo').textContent = 'ejemplo-' + kind + '.csv · 1 ' + t('qTotal');
+  setTryProgress(40,'tryPhaseParse'); showTryCols();
+  $('#colText').value = 'texto'; $('#colLabel').value = 'etiqueta'; $('#colId').value = '';
+  analyzeTry();
+}
+// PII: anonimizar antes de Nivel 1
+function anonymizePII(s){
+  const tel = LANG==='es' ? '[TELÉFONO]' : '[PHONE]';
+  return String(s)
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[EMAIL]')
+    .replace(/(\+\d{1,3}[\s\-]?)?(\(?\d{3}\)?[\s\-]?)\d{3}[\s\-]?\d{4}\b|\b\d{9,}\b/g, tel);
+}
+
+// Certificado de auditoría (RECEIPT): JSON descargable + huella SHA-256 + impresión/PDF
+let CERT = null;
+async function sha256Hex(s){
+  try{
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  }catch(e){ return 'SHA-256 no disponible en este contexto'; }
+}
+async function buildCert(){
+  const main = ((DATA.metrics&&DATA.metrics.configs)||[]).find(c=>c.config==='tier0_1_thr085') || {};
+  const payload = {
+    project: 'HAZMAT·SHIELD', generated_at: new Date().toISOString(), config: 'tier0_1_thr085',
+    metrics: main, cliff: DATA.cliff || null,
+    receipt_sample_rows: (DATA.receipt||[]).length,
+    note: 'Certificate generated locally by the demo. Metrics are test-set aggregates; no production data is stored. SHA-256 covers this payload (without the hash field).'
+  };
+  const hash = await sha256Hex(JSON.stringify(payload));
+  CERT = {...payload, sha256: hash};
+  const el = $('#certHash'); if(el) el.textContent = t('certHashLbl') + ': ' + String(hash).slice(0,16) + '…';
+  return CERT;
+}
+function certPrintHtml(cert){
+  const m = cert.metrics || {};
+  return `<h1>${t('certTitle')}</h1><p>HAZMAT·SHIELD — ${escapeHtml(cert.generated_at)}</p>` +
+    `<p><b>${t('certHashLbl')}:</b><br><span style="font-family:monospace;word-break:break-all;font-size:13px">${escapeHtml(cert.sha256)}</span></p>` +
+    `<p><b>${t('thConfig')}:</b> ${escapeHtml(cert.config)} · ${t('kpiRows')}: ${m.total!=null?m.total:'—'} · ${t('kpiEyes')}: ${m.eyes_saved!=null?m.eyes_saved:'—'} (${m.coverage!=null?(m.coverage*100).toFixed(1):'—'}%)</p>` +
+    `<p>Kappa: ${m.kappa!=null?m.kappa:'—'} · Span-F1: ${m.span_f1!=null?m.span_f1:'—'} · ${t('kpiCost')}: $${m.cost_usd!=null?m.cost_usd:'—'} · ${t('kpiRej')}: ${m.rejection_rate!=null?(m.rejection_rate*100).toFixed(1)+'%':'—'}</p>` +
+    `<p class="note">${escapeHtml(cert.note||'')}</p>`;
+}
+
+// Modales de privacidad / eliminación + purga local (footer)
+function openModal(kind){
+  const bd = $('#modalBackdrop'), ti = $('#modalTitle'), bo = $('#modalBody');
+  if(!bd || !ti || !bo) return;
+  if(kind === 'privacy'){ ti.textContent = t('modalPrivacyTitle'); bo.innerHTML = t('modalPrivacyBody'); }
+  else{
+    ti.textContent = t('modalDeleteTitle'); bo.innerHTML = t('modalDeleteBody');
+    const pb = $('#purgeBtn'); if(pb) pb.onclick = purgeLocal;
+  }
+  bd.style.display = 'flex';
+}
+function closeModal(){ const bd = $('#modalBackdrop'); if(bd) bd.style.display = 'none'; }
+function purgeLocal(){
+  try{ Object.keys(localStorage).filter(k=>k.startsWith('hazmat_')).forEach(k=>localStorage.removeItem(k)); sessionStorage.clear(); }catch(e){}
+  STATES = {}; SEL = new Set(); DECISIONS = {}; TRY_ACTIVE = false; TRY.results = null;
+  saveStates(); saveSel(); saveDecisions(); setWellbeing(false);
+  const vq = $('#viewQueueBtn'); if(vq) vq.disabled = true;
+  renderQueueReview();
+  const st = $('#purgeStatus'); if(st) st.textContent = '✅ ' + t('purgeDone') + ' ' + new Date().toLocaleString();
+}
+
+// wiring: bienestar, CTA de TRY, ejemplos rápidos, certificado, modales
+const _wt = $('#wellToggle');
+if(_wt){ _wt.checked = WELLBEING; _wt.addEventListener('change', e=>{ setWellbeing(e.target.checked); renderReview(); }); if(WELLBEING) setWellbeing(true); }
+const _cta = $('#tryCta'); if(_cta) _cta.addEventListener('click', ()=>{ document.querySelector('button[data-screen="try"]').click(); });
+['ex1','ex2','ex3'].forEach(k=>{ const el = document.getElementById(k+'Btn'); if(el) el.addEventListener('click', ()=>runQuickExample(k)); });
+const _cb = $('#certBtn'); if(_cb) _cb.addEventListener('click', async ()=>{ const cert = await buildCert(); download('hazmat_certificado_auditoria.json', JSON.stringify(cert,null,2), 'application/json'); });
+const _cp2 = $('#certPdfBtn'); if(_cp2) _cp2.addEventListener('click', async ()=>{ const cert = await buildCert(); const cp = $('#certPrint'); if(cp) cp.innerHTML = certPrintHtml(cert); window.print(); });
+const _fp = $('#footPrivacyLink'); if(_fp){ _fp.addEventListener('click', ()=>openModal('privacy')); _fp.addEventListener('keydown', e=>{ if(e.key==='Enter') openModal('privacy'); }); }
+const _fd = $('#footDeleteLink'); if(_fd){ _fd.addEventListener('click', ()=>openModal('delete')); _fd.addEventListener('keydown', e=>{ if(e.key==='Enter') openModal('delete'); }); }
+const _mc = $('#modalClose'); if(_mc) _mc.addEventListener('click', closeModal);
+const _mb = $('#modalBackdrop'); if(_mb) _mb.addEventListener('click', e=>{ if(e.target===_mb) closeModal(); });
 
 applyPrefs();
 init();
