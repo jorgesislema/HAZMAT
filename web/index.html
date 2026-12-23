@@ -1206,7 +1206,7 @@ function showTryCols(){
   $('#colCanal').innerHTML = none + opts;
   $('#colTs').innerHTML = none + opts;
   $('#colText').value = guessCol(/text|texto|contenido|mensaje|message|comment|comentario|opinion|tweet/i) || TRY.headers[0] || '';
-  $('#colLabel').value = guessCol(/^(label|etiqueta|gold|target|class|clase|categor[ií]a|category|y)$/i);
+  $('#colLabel').value = guessCol(/label|etiqueta|gold|esperada|target|clase|categor[ií]a|category/i);
   $('#colId').value = guessCol(/^(id|_id|identifier|row_id)$/i);
   $('#colUser').value = guessCol(/user|usuario|telefono|phone/i);
   $('#colCanal').value = guessCol(/canal|channel|origen|source/i);

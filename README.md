@@ -111,6 +111,13 @@ Appeal file (“Ban-with-Proof”) modal:
 
 ![Appeal file](demo/screens/expediente.png)
 
+The REPORT screen builds a print-ready A4 client report (cover, executive summary, methodology,
+category results, error analysis, charts, users, ban files, limits, annexes and a SHA-256
+fingerprint) from the same in-browser computation — the default “Percentages only” template
+contains no message text:
+
+![Report](demo/screens/informe.png)
+
 The label taxonomy, crosswalk, severity scale, and quality gates are documented in [`codebook.md`](codebook.md).
 
 ---
