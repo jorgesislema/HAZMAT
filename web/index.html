@@ -125,17 +125,17 @@ let DATA = { metrics:null, frontier:null, cliff:null, queue:null, receipt:[] };
 let qIndex = 0, qTimer = 15, qTimerInt = null;
 
 async function loadJSON(name, fallback=null){ try{ const r = await fetch(name); return await r.json(); }catch(e){ console.warn(name, e); return fallback; } }
+async function loadJSONL(name, fallback=[]){ try{ const r = await fetch(name); const txt = await r.text();
+  return txt.split('\n').map(l=>{ l=l.trim(); try{ return l?JSON.parse(l):null; }catch(e){ return null; } }).filter(Boolean);
+}catch(e){ console.warn(name, e); return fallback; } }
 
 async function init(){
   DATA.metrics = await loadJSON('data/metrics.json');
   DATA.frontier = await loadJSON('data/frontier.json');
   DATA.cliff = await loadJSON('data/cliff.json');
   DATA.queue = await loadJSON('data/queue.json', {items:[]});
-  DATA.receipt = await loadJSON('data/receipt.jsonl', []);
-  if(Array.isArray(DATA.receipt) && DATA.receipt.length && typeof DATA.receipt[0] === 'string'){
-    DATA.receipt = DATA.receipt.map(l=>{ try{return JSON.parse(l)}catch(e){return null} }).filter(Boolean);
-  }
-  renderShield(); renderQueue(); renderReceipt();
+  DATA.receipt = await loadJSONL('data/receipt.jsonl', []);
+  renderShield(); startQueue(); renderReceipt();
 }
 
 // ---- tabs ----
