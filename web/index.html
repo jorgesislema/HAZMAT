@@ -555,6 +555,7 @@ const I18N = {
     repGlossary: 'Nivel 0 (Filtro Rápido): reglas y un clasificador barato en tu navegador, sin costo.\nNivel 1 (Análisis IA): un modelo grande revisa solo los casos dudosos.\nNivel 2 (Revisión Humana): una persona decide; siempre aprueba los vetos.\nCláusula: la regla escrita de la política que se infringió (policy.json).\nFrase (span): el fragmento exacto del mensaje que justifica la decisión.\nCobertura: % de mensajes resueltos sin pasar por una persona.\nFalso negativo: un caso malo que el sistema dejó pasar (predicho benigno).\nFalso positivo: un caso benigno que el sistema marcó en exceso.\nHash (SHA-256): huella digital del registro; si algo cambia, cambia la huella.',
     repFingerprint: 'Huella del informe (SHA-256)', repApprovedBy: 'Aprobado por', repSignature: 'Firma y fecha', repEnd: 'Fin del informe',
     tryOwnDataWarn: 'Si tu archivo trae datos personales reales, es tu responsabilidad: no salen de tu equipo.',
+    tryWaitingCols: 'Archivo leído (40 %). Elige las columnas y pulsa «Analizar archivo» para continuar.',
     modalPrivacyTitle: 'Protección y Privacidad de Datos',
     modalPrivacyBody: '<p><strong>Arquitectura sin retención (Zero-Retention).</strong> En esta demo, el Nivel 0 corre en tu navegador y el Nivel 1 (si usas el ayudante local) procesa el texto en memoria; no guardamos el contenido de tus archivos ni lo reutilizamos para entrenar modelos. Las métricas de SHIELD son agregadas y anónimas.</p><ul><li><strong>Sin servidor de datos:</strong> lo que subes en PRUEBA se lee localmente (CSV/TSV/Parquet) y nunca se envía a un servidor nuestro; esta demo no tiene backend de datos.</li><li><strong>Clave protegida:</strong> la clave de Lyber vive solo en el .env del ayudante local (127.0.0.1) y nunca llega al navegador.</li><li><strong>Enmascaramiento de datos personales (PII):</strong> teléfonos y correos se reemplazan por [TELÉFONO] / [EMAIL] antes de enviar a Nivel 1 si activas el interruptor en PRUEBA.</li><li><strong>Alineación normativa:</strong> diseño alineado con GDPR (UE), LOPDP (Ecuador) y las políticas de plataforma de Meta. Es una alineación de diseño, no una certificación.</li></ul>',
     modalDeleteTitle: 'Solicitud de Eliminación / Derecho al Olvido',
@@ -693,6 +694,7 @@ const I18N = {
     repGlossary: 'Tier 0 (Fast filter): rules and a cheap classifier in your browser, at no cost.\nTier 1 (AI analysis): a large model reviews only doubtful cases.\nTier 2 (Human review): a person decides; always approves bans.\nClause: the written policy rule that was violated (policy.json).\nPhrase (span): the exact fragment of the message that justifies the decision.\nCoverage: % of messages resolved without a person.\nFalse negative: a bad case the system let through (predicted benign).\nFalse positive: a benign case the system over-flagged.\nHash (SHA-256): digital fingerprint of the record; if anything changes, the fingerprint changes.',
     repFingerprint: 'Report fingerprint (SHA-256)', repApprovedBy: 'Approved by', repSignature: 'Signature and date', repEnd: 'End of report',
     tryOwnDataWarn: 'If your file contains real personal data, it is your responsibility: it never leaves your device.',
+    tryWaitingCols: 'File read (40%). Choose the columns and click “Analyze file” to continue.',
     modalPrivacyTitle: 'Data Protection & Privacy',
     modalPrivacyBody: '<p><strong>Zero-retention architecture.</strong> In this demo, Tier 0 runs in your browser and Tier 1 (if you run the local helper) processes text in memory; we do not store your file contents or reuse them to train models. SHIELD metrics are aggregated and anonymous.</p><ul><li><strong>No data server:</strong> what you upload in TRY is read locally (CSV/TSV/Parquet) and is never sent to our server; this demo has no data backend.</li><li><strong>Key protection:</strong> the Lyber key lives only in the local helper’s .env (127.0.0.1) and never reaches the browser.</li><li><strong>PII masking:</strong> phone numbers and emails are replaced with [PHONE] / [EMAIL] before Tier 1 if you enable the TRY toggle.</li><li><strong>Regulatory alignment:</strong> design aligned with GDPR (EU), Ecuador’s LOPDP, and Meta’s platform policies. Alignment by design — not a certification.</li></ul>',
     modalDeleteTitle: 'Data Deletion Request / Right to Erasure',
@@ -1212,6 +1214,8 @@ function showTryCols(){
   $('#colCanal').value = guessCol(/canal|channel|origen|source/i);
   $('#colTs').value = guessCol(/timestamp|fecha|date|hora|time/i);
   $('#tryCols').style.display = 'block';
+  const stc = $('#tryStatus'); if(stc) stc.textContent = '⏸ ' + t('tryWaitingCols');
+  if(TRY.autoAnalyze){ TRY.autoAnalyze = false; setTimeout(()=>analyzeTry(), 350); }
 }
 function renderTryQuality(){
   const q = TRY.quality; if(!q) return;
@@ -1837,7 +1841,7 @@ const _sf = $('#saveFolderBtn'); if(_sf) _sf.addEventListener('click', saveToFol
 const _ds = $('#demoSetSel');
 if(_ds) _ds.addEventListener('change', e=>{ const a=$('#demoSetDl'); if(a) a.href = e.target.value; });
 const _rd2 = $('#runDemoSetBtn');
-if(_rd2) _rd2.addEventListener('click', async ()=>{ const name = (_ds && _ds.value) || 'ejemplo_prueba.csv'; try{ const blob = await (await fetch(name)).blob(); handleTryFile(new File([blob], name, {type:'text/csv'})); }catch(e){ tryError(t('tryParseErr')); } });
+if(_rd2) _rd2.addEventListener('click', async ()=>{ const name = (_ds && _ds.value) || 'ejemplo_prueba.csv'; try{ const blob = await (await fetch(name)).blob(); TRY.autoAnalyze = true; handleTryFile(new File([blob], name, {type:'text/csv'})); }catch(e){ tryError(t('tryParseErr')); } });
 const _gr = $('#genReportBtn'); if(_gr) _gr.addEventListener('click', ()=>{ document.querySelector('button[data-screen="report"]').click(); buildReport(); });
 const _br = $('#buildReportBtn'); if(_br) _br.addEventListener('click', buildReport);
 const _pr = $('#printReportBtn'); if(_pr) _pr.addEventListener('click', ()=>{ document.body.dataset.printKind = 'report'; window.print(); document.body.dataset.printKind = ''; });
