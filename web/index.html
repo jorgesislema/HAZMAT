@@ -100,9 +100,31 @@
   .cstep b { display: inline-block; background: var(--panel2); border: 1px solid var(--line); border-radius: 50%; width: 22px; height: 22px; line-height: 22px; text-align: center; margin-right: 8px; }
   .carrow { align-self: center; color: var(--dim); font-weight: 700; }
   #certPrint { display: none; }
+  /* Informe P16: hoja imprimible A4 */
+  .rpt-sheet { background: #fff; color: #111; padding: 28px 32px; font-family: system-ui, "Segoe UI", sans-serif; line-height: 1.5; }
+  .rpt-sheet h1 { font-size: 26px; margin: 6px 0 10px; }
+  .rpt-sheet h2 { font-size: 19px; margin: 22px 0 8px; border-bottom: 2px solid #111; padding-bottom: 4px; }
+  .rpt-sheet .rpt-sec { page-break-inside: avoid; }
+  .rpt-sheet .rpt-page { page-break-before: always; }
+  .rpt-sheet table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+  .rpt-sheet th, .rpt-sheet td { border: 1px solid #888; padding: 5px 7px; font-size: 13px; text-align: left; }
+  .rpt-sheet tr { page-break-inside: avoid; }
+  .rpt-kpis { display: flex; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
+  .rpt-kpi { border: 2px solid #111; border-radius: 8px; padding: 10px 14px; min-width: 130px; }
+  .rpt-kpi .v { font-size: 24px; font-weight: 800; }
+  .rpt-kpi .l { font-size: 12px; color: #333; }
+  .rpt-phrase { background: #eee; border-left: 4px solid #111; padding: 6px 10px; margin: 4px 0; font-size: 13px; }
+  @page { size: A4; margin: 20mm; @bottom-center { content: counter(page); font-family: system-ui, sans-serif; font-size: 10px; } }
   .user-card { margin-bottom: 12px; }
   .exp-phrase { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
-  @media print { body > *:not(#certPrint) { display: none !important; } #certPrint { display: block !important; color: #000; background: #fff; padding: 24px; font-family: Georgia, serif; } }
+  @media print {
+    body[data-print="cert"] main, body[data-print="cert"] .topbar, body[data-print="cert"] .warning, body[data-print="cert"] footer, body[data-print="cert"] .modal-backdrop, body[data-print="cert"] .side-panel { display: none !important; }
+    body[data-print="cert"] #certPrint { display: block !important; color: #000; background: #fff; padding: 24px; font-family: Georgia, serif; }
+    body[data-print="report"] .topbar, body[data-print="report"] .warning, body[data-print="report"] footer, body[data-print="report"] .modal-backdrop, body[data-print="report"] .side-panel, body[data-print="report"] #reportBuilder, body[data-print="report"] #certPrint { display: none !important; }
+    body[data-print="report"] .screen { display: none !important; }
+    body[data-print="report"] #screen-report { display: block !important; }
+    body[data-print="report"] #reportSheet { padding: 0; }
+  }
   .progress { flex: 1; height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--accent); }
   #cliffBox { background: var(--panel2); border-left: 4px solid var(--danger); }
@@ -126,6 +148,7 @@
     <button class="tab" data-screen="shield">SHIELD</button>
     <button class="tab" data-screen="receipt">RECEIPT</button>
     <button class="tab" data-screen="try" data-i18n="tabTry">PRUEBA</button>
+    <button class="tab" data-screen="report" data-i18n="tabReport">INFORME</button>
   </div>
   <button class="btn primary" id="tryCta" data-i18n="tryCta" style="margin-left:12px">Probar con tus datos</button>
 </div>
@@ -152,6 +175,19 @@
         <label class="chk"><input type="checkbox" id="wellToggle"> <span data-i18n="wellLbl">Modo bienestar del moderador</span></label>
         <span id="wellTimer" class="note"></span>
       </div>
+      <div class="flex" style="flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
+        <span class="note" data-i18n="quickLbl">Filtros rápidos:</span>
+        <button class="btn mini" id="qViolentBtn" data-i18n="qViolent">Casos violentos (amenazas)</button>
+        <button class="btn mini" id="qHateBtn" data-i18n="qHate">Odio</button>
+        <button class="btn mini" id="qToxicBtn" data-i18n="qToxic">Tóxicos</button>
+        <button class="btn mini" id="qSpamBtn" data-i18n="qSpam">Spam</button>
+        <button class="btn mini" id="qBestBtn" data-i18n="qBest">Mejores comentarios</button>
+        <label class="note">Top <input type="number" id="bestTop" value="20" min="1" max="500" style="width:64px;background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:3px 6px"></label>
+        <button class="btn mini" id="qDoubtedBtn" data-i18n="qDoubted">Casos que la IA dudó</button>
+        <button class="btn mini" id="qBanUsersBtn" data-i18n="qBanUsers">Usuarios a vetar</button>
+        <button class="btn mini" id="qWarnUsersBtn" data-i18n="qWarnUsers">Usuarios a advertir</button>
+        <span class="note" data-i18n="bestNote">“Mejores” = seguro y benigno (benigno, confianza alta, sin duda), no “más positivo”: el programa no mide sentimiento.</span>
+      </div>
       <div class="flex" style="flex-wrap:wrap;gap:8px;margin-top:12px">
         <button class="btn" id="markVisibleBtn" data-i18n="markVisible">Marcar todas las visibles</button>
         <button class="btn" id="groupToggleBtn" data-i18n="groupByUser">Agrupar por usuario</button>
@@ -175,6 +211,9 @@
       <button class="btn primary" id="sendReviewBtn" data-i18n="sendReview">Enviar a revisión humana</button>
       <button class="btn" id="exportCsvBtn" data-i18n="exportCsv">Exportar selección (CSV)</button>
       <button class="btn" id="exportJsonBtn" data-i18n="exportJson">Exportar selección (JSON)</button>
+      <button class="btn primary" id="saveFolderBtn" data-i18n="saveFolder">Guardar en una carpeta</button>
+      <label class="chk"><input type="checkbox" id="saveNoText"> <span data-i18n="saveNoTextLbl">Guardar sin texto completo</span></label>
+      <span class="note" id="saveStatus"></span>
       <span class="note" data-i18n="savedLocal">Se guarda en este navegador</span>
     </div>
   </section>
@@ -229,6 +268,20 @@
     <h2 data-i18n="tryTitle">Prueba con tus datos</h2>
     <p class="note" data-i18n="tryNote">Sube un CSV, TSV o Parquet y velo pasar por el pipeline (Nivel 0 en tu navegador; Nivel 1 opcional con ayudante local).</p>
     <p class="note" style="font-weight:700;color:var(--good)" data-i18n="tryLocal">Tus datos no salen de tu equipo: el archivo se lee dentro del navegador.</p>
+    <div class="card" style="margin:12px 0">
+      <div class="flex" style="flex-wrap:wrap;gap:10px;align-items:end">
+        <label class="fl" style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim);font-weight:600"><span data-i18n="demoSetLbl">Conjunto de demostración</span>
+          <select id="demoSetSel" style="background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px">
+            <option value="ejemplo_prueba.csv">P15 · ejemplo_prueba.csv (60)</option>
+            <option value="ejemplo_videojuego.csv">Videojuego · ejemplo_videojuego.csv (120)</option>
+            <option value="ejemplo_restaurante.csv">Restaurante · ejemplo_restaurante.csv (100)</option>
+            <option value="ejemplo_comunidad.csv">Comunidad · ejemplo_comunidad.csv (150)</option>
+          </select></label>
+        <button class="btn primary" id="runDemoSetBtn" data-i18n="runDemoSet">Cargar y analizar conjunto</button>
+        <a class="btn" id="demoSetDl" href="ejemplo_prueba.csv" download data-i18n="downloadLbl">Descargar CSV</a>
+      </div>
+      <p class="note" style="margin-top:8px" data-i18n="demoSetNote">Conjunto sintético. No entra en las métricas oficiales. Spam y positivo/neutro se clasifican por categoría, no por sentimiento.</p>
+    </div>
     <div class="cascade" id="tryCascade">
       <div class="cstep" id="cs1"><b>1</b><span data-i18n="csRules">Reglas + filtro rápido · $0</span></div><div class="carrow">→</div>
       <div class="cstep" id="cs2"><b>2</b><span data-i18n="csLlm">Análisis IA (LLM) · ~$0.0001/fila</span></div><div class="carrow">→</div>
@@ -291,8 +344,44 @@
 
     <div class="flex" style="gap:10px;flex-wrap:wrap;margin-top:12px">
       <button class="btn primary" id="viewQueueBtn" data-i18n="tryViewQueue" disabled>Ver resultados en QUEUE</button>
+      <button class="btn primary" id="genReportBtn" data-i18n="genReportBtn" disabled>Generar informe</button>
       <button class="btn" id="restoreDemoBtn" data-i18n="tryRestore">Restaurar datos demo</button>
     </div>
+  </section>
+
+  <!-- INFORME (P16) -->
+  <section id="screen-report" class="screen">
+    <h2 data-i18n="reportTitle">Informe profesional</h2>
+    <p class="note" data-i18n="reportNote">Arma tu informe por secciones y llévalo a PDF. Nada sale de tu equipo: todo se calcula en el navegador.</p>
+    <div class="card" id="reportBuilder" style="margin-bottom:12px">
+      <h3 style="margin-top:0" data-i18n="reportBuilderTitle">Constructor del informe</h3>
+      <div class="flex" style="flex-wrap:wrap;gap:12px" id="reportChecks">
+        <label class="chk"><input type="checkbox" data-sec="cover"> <span data-i18n="repSecCover">Portada</span></label>
+        <label class="chk"><input type="checkbox" data-sec="summary" checked> <span data-i18n="repSecSummary">Resumen ejecutivo</span></label>
+        <label class="chk"><input type="checkbox" data-sec="method"> <span data-i18n="repSecMethod">Metodología</span></label>
+        <label class="chk"><input type="checkbox" data-sec="results" checked> <span data-i18n="repSecResults">Resultados por categoría</span></label>
+        <label class="chk"><input type="checkbox" data-sec="errors"> <span data-i18n="repSecErrors">Errores</span></label>
+        <label class="chk"><input type="checkbox" data-sec="charts" checked> <span data-i18n="repSecCharts">Gráficos</span></label>
+        <label class="chk"><input type="checkbox" data-sec="users"> <span data-i18n="repSecUsers">Usuarios</span></label>
+        <label class="chk"><input type="checkbox" data-sec="files"> <span data-i18n="repSecFiles">Expedientes</span></label>
+        <label class="chk"><input type="checkbox" data-sec="limits" checked disabled> <span data-i18n="repSecLimits">Límites (siempre)</span></label>
+        <label class="chk"><input type="checkbox" data-sec="annexes"> <span data-i18n="repSecAnnexes">Anexos</span></label>
+      </div>
+      <div class="flex" style="flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
+        <button class="btn" id="tplPctBtn" data-i18n="tplPct">Solo porcentajes</button>
+        <button class="btn" id="tplFullBtn" data-i18n="tplFull">Informe completo</button>
+        <button class="btn" id="tplCustomBtn" data-i18n="tplCustom">Personalizado</button>
+        <span class="badge" id="tplModeLbl"></span>
+        <label class="chk"><input type="checkbox" id="repIncludeText"> <span data-i18n="repIncludeTextLbl">Incluir texto de la evidencia</span></label>
+        <input id="repPreparedFor" style="background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-width:260px">
+      </div>
+      <div class="flex" style="flex-wrap:wrap;gap:8px;margin-top:12px">
+        <button class="btn primary" id="buildReportBtn" data-i18n="buildReportBtn">Generar vista previa</button>
+        <button class="btn" id="printReportBtn" data-i18n="printReportBtn" disabled>Imprimir / Guardar como PDF</button>
+      </div>
+      <p class="note" id="reportStatus" style="margin-top:8px"></p>
+    </div>
+    <div id="reportSheetWrap"><div id="reportSheet" class="rpt-sheet"></div></div>
   </section>
 </main>
 
@@ -325,7 +414,7 @@
 
 <script>
 const $ = s => document.querySelector(s);
-let DATA = { metrics:null, frontier:null, cliff:null, queue:null, receipt:[] };
+let DATA = { metrics:null, frontier:null, cliff:null, queue:null, review:null, receipt:[], usersDemo:null, policy:null, sanctions:null, datacard:null };
 let qIndex = 0, qTimer = 15, qTimerInt = null;
 let VOTES = [];
 
@@ -425,6 +514,47 @@ const I18N = {
     sanctionLbl: 'Sanción recomendada', viaRules: 'según sanctions.json',
     tryUserLbl: 'Usuario (user_id, opcional)', tryCanalLbl: 'Canal (opcional)', tryTsLbl: 'Fecha (timestamp, opcional)',
     tryGrouped: 'Agrupado por usuario', receiptAction: 'Acción', genOrderBtn: 'Generar orden',
+    tabReport: 'INFORME', demoSetLbl: 'Conjunto de demostración', runDemoSet: 'Cargar y analizar conjunto', downloadLbl: 'Descargar CSV',
+    demoSetNote: 'Conjunto sintético. No entra en las métricas oficiales. Spam y positivo/neutro se clasifican por categoría, no por sentimiento.',
+    quickLbl: 'Filtros rápidos:', qViolent: 'Casos violentos (amenazas)', qHate: 'Odio', qToxic: 'Tóxicos', qSpam: 'Spam',
+    qBest: 'Mejores comentarios', qDoubted: 'Casos que la IA dudó', qBanUsers: 'Usuarios a vetar', qWarnUsers: 'Usuarios a advertir',
+    bestNote: '“Mejores” = seguro y benigno (benigno, confianza alta, sin duda), no “más positivo”: el programa no mide sentimiento.',
+    saveFolder: 'Guardar en una carpeta', saveNoTextLbl: 'Guardar sin texto completo',
+    saveOk: 'Archivos guardados en la carpeta elegida.', saveFallback: 'Tu navegador no permite elegir carpeta: se descargaron los archivos uno por uno.',
+    saveViolentWarn: 'Contiene contenido ofensivo o amenazas. Guárdelo en un lugar protegido. ¿Continuar?',
+    saveNote: 'Lo guardado es apoyo para la decisión de una persona, no un veredicto final. Nada se sube a ningún servidor.',
+    reportTitle: 'Informe profesional',
+    reportNote: 'Arma tu informe por secciones y llévalo a PDF. Nada sale de tu equipo: todo se calcula en el navegador.',
+    reportBuilderTitle: 'Constructor del informe',
+    repSecCover: 'Portada', repSecSummary: 'Resumen ejecutivo', repSecMethod: 'Metodología', repSecResults: 'Resultados por categoría',
+    repSecErrors: 'Errores', repSecCharts: 'Gráficos', repSecUsers: 'Usuarios', repSecFiles: 'Expedientes', repSecLimits: 'Límites (siempre)', repSecAnnexes: 'Anexos',
+    tplPct: 'Solo porcentajes', tplFull: 'Informe completo', tplCustom: 'Personalizado',
+    repIncludeTextLbl: 'Incluir texto de la evidencia', repPreparedForPh: 'Preparado para: ______',
+    buildReportBtn: 'Generar vista previa', printReportBtn: 'Imprimir / Guardar como PDF', genReportBtn: 'Generar informe',
+    repNoData: 'Primero ejecuta PRUEBA con un conjunto (o un archivo tuyo).',
+    repSynthetic: 'Conjunto sintético. No entra en las métricas oficiales.',
+    repCoverTitle: 'Informe de Moderación con Evidencia', repDataset: 'Conjunto', repDate: 'Fecha y hora',
+    repId: 'ID del informe', repVersion: 'Versión del programa', repPrepared: 'Preparado para',
+    repSummary: 'Resumen ejecutivo', repMsgs: 'Mensajes analizados', repNoEyesPct: '% sin revisión humana',
+    repToReview: 'Casos para revisión humana', repUsersBan: 'Usuarios a vetar', repUsersWarn: 'Usuarios a advertir', repCostTotal: 'Costo total',
+    repConcl1: 'De {n} mensajes, el {cov}% se resolvió sin revisión humana; {rev} casos requieren una persona.',
+    repConcl2: 'Se detectaron {fn} falsos negativos (problemas predichos como benignos) y {fp} falsos positivos: los errores están listados, no ocultos.',
+    repConcl3: 'El costo automatizado fue ${cost}; recuerde que todo veto lo aprueba una persona (Nivel 2), con la evidencia de este informe.',
+    repMethod: 'Metodología (en palabras simples)',
+    repMethodBody: 'El programa trabaja en 3 niveles. Nivel 0 (Filtro Rápido, $0, en tu navegador): reglas duras —amenaza creíble y autolesión siempre van a una persona— y un clasificador barato por palabras. Nivel 1 (Análisis IA, opcional): un modelo grande solo revisa los casos en los que el Nivel 0 dudó, y solo elige entre las categorías y cláusulas fijas de policy.json (no inventa normas). Nivel 2 (Revisión Humana): una persona decide y aprueba cualquier veto. El umbral de confianza del Nivel 0 es 0,85: por encima resuelve solo; por debajo, escala. Las severidades 4–5 también escalan a una persona.',
+    repResults: 'Resultados por categoría', repExpected: 'Esperado', repPredicted: 'Clasificado', repCorrect: 'Aciertos',
+    repPrecision: 'Precisión', repRecall: 'Recall', repConfusion: 'Matriz de confusión',
+    repErrors: 'Análisis de errores', repFP: 'Falsos positivos (se marcó lo que era benigno)',
+    repFN: 'Falsos negativos (pasó lo que era problema)', repNoErrors: 'Sin errores de este tipo en este conjunto.',
+    repHiddenPhrase: 'Frase oculta (activa «Incluir texto» para verla)',
+    repCharts: 'Evidencia: gráficos', repByCategory: 'Mensajes por categoría clasificada', repByLevel: 'Mensajes por nivel que decidió',
+    repUsers: 'Usuarios', repFiles: 'Expedientes de veto', repMoreFiles: 'expedientes adicionales en el Anexo A',
+    repLimits: 'Límites y avisos', repNoFiles: 'Ningún usuario alcanza la regla de veto en esta corrida (el veto requiere gravedad 4-5, propia del Nivel 1).',
+    repLimitsBody: 'Conjunto sintético de demostración: no entra en las métricas oficiales. Las métricas son por mensaje, no por persona; no se afirma exactitud de vetos por persona. El veto lo aprueba una persona (Nivel 2); este informe es evidencia y recomendación, no un veredicto automático. Categorías NO evaluadas: autolesión (selfharm) y extorsión (extortion) — casos sintéticos de demo, fuera de toda métrica. Advertencia de contenido: este informe puede mencionar contenido ofensivo cuando se incluye el texto de la evidencia.',
+    repAnnexA: 'Anexo A — Tabla de auditoría completa', repAnnexB: 'Anexo B — Procedencia de datos y licencias', repAnnexC: 'Anexo C — Glosario',
+    repGlossary: 'Nivel 0 (Filtro Rápido): reglas y un clasificador barato en tu navegador, sin costo.\nNivel 1 (Análisis IA): un modelo grande revisa solo los casos dudosos.\nNivel 2 (Revisión Humana): una persona decide; siempre aprueba los vetos.\nCláusula: la regla escrita de la política que se infringió (policy.json).\nFrase (span): el fragmento exacto del mensaje que justifica la decisión.\nCobertura: % de mensajes resueltos sin pasar por una persona.\nFalso negativo: un caso malo que el sistema dejó pasar (predicho benigno).\nFalso positivo: un caso benigno que el sistema marcó en exceso.\nHash (SHA-256): huella digital del registro; si algo cambia, cambia la huella.',
+    repFingerprint: 'Huella del informe (SHA-256)', repApprovedBy: 'Aprobado por', repSignature: 'Firma y fecha', repEnd: 'Fin del informe',
+    tryOwnDataWarn: 'Si tu archivo trae datos personales reales, es tu responsabilidad: no salen de tu equipo.',
     modalPrivacyTitle: 'Protección y Privacidad de Datos',
     modalPrivacyBody: '<p><strong>Arquitectura sin retención (Zero-Retention).</strong> En esta demo, el Nivel 0 corre en tu navegador y el Nivel 1 (si usas el ayudante local) procesa el texto en memoria; no guardamos el contenido de tus archivos ni lo reutilizamos para entrenar modelos. Las métricas de SHIELD son agregadas y anónimas.</p><ul><li><strong>Sin servidor de datos:</strong> lo que subes en PRUEBA se lee localmente (CSV/TSV/Parquet) y nunca se envía a un servidor nuestro; esta demo no tiene backend de datos.</li><li><strong>Clave protegida:</strong> la clave de Lyber vive solo en el .env del ayudante local (127.0.0.1) y nunca llega al navegador.</li><li><strong>Enmascaramiento de datos personales (PII):</strong> teléfonos y correos se reemplazan por [TELÉFONO] / [EMAIL] antes de enviar a Nivel 1 si activas el interruptor en PRUEBA.</li><li><strong>Alineación normativa:</strong> diseño alineado con GDPR (UE), LOPDP (Ecuador) y las políticas de plataforma de Meta. Es una alineación de diseño, no una certificación.</li></ul>',
     modalDeleteTitle: 'Solicitud de Eliminación / Derecho al Olvido',
@@ -522,6 +652,47 @@ const I18N = {
     sanctionLbl: 'Recommended sanction', viaRules: 'per sanctions.json',
     tryUserLbl: 'User (user_id, optional)', tryCanalLbl: 'Channel (optional)', tryTsLbl: 'Timestamp (optional)',
     tryGrouped: 'Grouped by user', receiptAction: 'Action', genOrderBtn: 'Generate order',
+    tabReport: 'REPORT', demoSetLbl: 'Demonstration dataset', runDemoSet: 'Load and analyze dataset', downloadLbl: 'Download CSV',
+    demoSetNote: 'Synthetic dataset. Not part of official metrics. Spam and positive/neutral are classified by category, not sentiment.',
+    quickLbl: 'Quick filters:', qViolent: 'Violent cases (threats)', qHate: 'Hate', qToxic: 'Toxic', qSpam: 'Spam',
+    qBest: 'Best comments', qDoubted: 'Cases the AI doubted', qBanUsers: 'Users to ban', qWarnUsers: 'Users to warn',
+    bestNote: '“Best” = safe and benign (benign, high confidence, no doubt), not “most positive”: the program does not measure sentiment.',
+    saveFolder: 'Save to a folder', saveNoTextLbl: 'Save without full text',
+    saveOk: 'Files saved to the chosen folder.', saveFallback: 'Your browser cannot pick a folder: files were downloaded one by one.',
+    saveViolentWarn: 'Contains offensive content or threats. Store it in a protected place. Continue?',
+    saveNote: 'Saved items support a person’s decision; they are not a final verdict. Nothing is uploaded anywhere.',
+    reportTitle: 'Professional report',
+    reportNote: 'Build your report by sections and take it to PDF. Nothing leaves your device: everything is computed in the browser.',
+    reportBuilderTitle: 'Report builder',
+    repSecCover: 'Cover', repSecSummary: 'Executive summary', repSecMethod: 'Methodology', repSecResults: 'Results by category',
+    repSecErrors: 'Errors', repSecCharts: 'Charts', repSecUsers: 'Users', repSecFiles: 'Appeal files', repSecLimits: 'Limits (always)', repSecAnnexes: 'Annexes',
+    tplPct: 'Percentages only', tplFull: 'Full report', tplCustom: 'Custom',
+    repIncludeTextLbl: 'Include evidence text', repPreparedForPh: 'Prepared for: ______',
+    buildReportBtn: 'Generate preview', printReportBtn: 'Print / Save as PDF', genReportBtn: 'Generate report',
+    repNoData: 'Run TRY with a dataset (or your own file) first.',
+    repSynthetic: 'Synthetic dataset. Not part of official metrics.',
+    repCoverTitle: 'Moderation Report with Evidence', repDataset: 'Dataset', repDate: 'Date and time',
+    repId: 'Report ID', repVersion: 'Program version', repPrepared: 'Prepared for',
+    repSummary: 'Executive summary', repMsgs: 'Messages analyzed', repNoEyesPct: '% without human review',
+    repToReview: 'Cases for human review', repUsersBan: 'Users to ban', repUsersWarn: 'Users to warn', repCostTotal: 'Total cost',
+    repConcl1: 'Of {n} messages, {cov}% was resolved without human review; {rev} cases require a person.',
+    repConcl2: 'We detected {fn} false negatives (problems predicted benign) and {fp} false positives: errors are listed, not hidden.',
+    repConcl3: 'Automated cost was ${cost}; remember every ban is approved by a person (Tier 2), with this report as evidence.',
+    repMethod: 'Methodology (in plain words)',
+    repMethodBody: 'The program works in 3 tiers. Tier 0 (Fast filter, $0, in your browser): hard rules — credible threats and self-harm always go to a person — plus a cheap word-based classifier. Tier 1 (AI analysis, optional): a large model only reviews cases Tier 0 doubted, and only chooses among the fixed categories and clauses in policy.json (it invents no rules). Tier 2 (Human review): a person decides and approves every ban. Tier-0 confidence threshold is 0.85: above it resolves alone; below it escalates. Severities 4–5 also escalate to a person.',
+    repResults: 'Results by category', repExpected: 'Expected', repPredicted: 'Predicted', repCorrect: 'Correct',
+    repPrecision: 'Precision', repRecall: 'Recall', repConfusion: 'Confusion matrix',
+    repErrors: 'Error analysis', repFP: 'False positives (benign content flagged)',
+    repFN: 'False negatives (problems that slipped through)', repNoErrors: 'No errors of this kind in this dataset.',
+    repHiddenPhrase: 'Phrase hidden (enable “Include text” to see it)',
+    repCharts: 'Evidence: charts', repByCategory: 'Messages by predicted category', repByLevel: 'Messages by deciding level',
+    repUsers: 'Users', repFiles: 'Ban files', repMoreFiles: 'additional files in Annex A',
+    repLimits: 'Limits and warnings', repNoFiles: 'No user reaches the ban rule in this run (banning requires severity 4–5, provided by Tier 1).',
+    repLimitsBody: 'Synthetic demonstration dataset: not part of official metrics. Metrics are per message, not per person; no per-person ban accuracy is claimed. A person approves every ban (Tier 2); this report is evidence and a recommendation, not an automatic verdict. NOT EVALUATED categories: self-harm and extortion — synthetic demo cases, excluded from all metrics. Content warning: this report may mention offensive content when evidence text is included.',
+    repAnnexA: 'Annex A — Full audit table', repAnnexB: 'Annex B — Data provenance and licenses', repAnnexC: 'Annex C — Glossary',
+    repGlossary: 'Tier 0 (Fast filter): rules and a cheap classifier in your browser, at no cost.\nTier 1 (AI analysis): a large model reviews only doubtful cases.\nTier 2 (Human review): a person decides; always approves bans.\nClause: the written policy rule that was violated (policy.json).\nPhrase (span): the exact fragment of the message that justifies the decision.\nCoverage: % of messages resolved without a person.\nFalse negative: a bad case the system let through (predicted benign).\nFalse positive: a benign case the system over-flagged.\nHash (SHA-256): digital fingerprint of the record; if anything changes, the fingerprint changes.',
+    repFingerprint: 'Report fingerprint (SHA-256)', repApprovedBy: 'Approved by', repSignature: 'Signature and date', repEnd: 'End of report',
+    tryOwnDataWarn: 'If your file contains real personal data, it is your responsibility: it never leaves your device.',
     modalPrivacyTitle: 'Data Protection & Privacy',
     modalPrivacyBody: '<p><strong>Zero-retention architecture.</strong> In this demo, Tier 0 runs in your browser and Tier 1 (if you run the local helper) processes text in memory; we do not store your file contents or reuse them to train models. SHIELD metrics are aggregated and anonymous.</p><ul><li><strong>No data server:</strong> what you upload in TRY is read locally (CSV/TSV/Parquet) and is never sent to our server; this demo has no data backend.</li><li><strong>Key protection:</strong> the Lyber key lives only in the local helper’s .env (127.0.0.1) and never reaches the browser.</li><li><strong>PII masking:</strong> phone numbers and emails are replaced with [PHONE] / [EMAIL] before Tier 1 if you enable the TRY toggle.</li><li><strong>Regulatory alignment:</strong> design aligned with GDPR (EU), Ecuador’s LOPDP, and Meta’s platform policies. Alignment by design — not a certification.</li></ul>',
     modalDeleteTitle: 'Data Deletion Request / Right to Erasure',
@@ -541,6 +712,8 @@ function applyLang(){
   if(DATA.review){ renderShield(); renderQueueReview(); renderReceipt(); }
   renderTryReports();
   updateWellTimer();
+  if(REPORT_BUILT) buildReport();
+  const pf = $('#repPreparedFor'); if(pf) pf.placeholder = t('repPreparedForPh');
 }
 function applyPrefs(){ applyTheme(); applyLang(); }
 const _langBtn = $('#langBtn');
@@ -563,6 +736,7 @@ async function init(){
   DATA.usersDemo = await loadJSON('data/users_demo.json', null);
   DATA.policy = await loadJSON('data/policy.json', null);
   DATA.sanctions = await loadJSON('data/sanctions.json', null);
+  DATA.datacard = await loadJSON('data/datacard.json', null);
   renderShield(); renderQueueReview(); renderReceipt();
 }
 
@@ -646,10 +820,20 @@ function filteredRows(){
   const fu = $('#fUser') ? $('#fUser').value : '';
   const smin=$('#fSevMin').value, smax=$('#fSevMax').value;
   const doubt=$('#fDoubt').checked, disag=$('#fDisagree').checked;
+  let usermap = null;
+  if(QUICK==='banusers' || QUICK==='warnusers'){ usermap = {}; REVIEW.forEach(r=>{ const u=userOf(r); if(u) (usermap[u.user_id]=usermap[u.user_id]||[]).push(r); }); }
   let rows = REVIEW.filter(r=>{
     if(cat && r.category!==cat) return false;
     if(src && srcLabel(r.source)!==src) return false;
     if(fu){ const u=userOf(r); if(!u || u.user_id!==fu) return false; }
+    if(QUICK==='violent' && r.category!=='threat') return false;
+    if(QUICK==='hateq' && r.category!=='hate') return false;
+    if(QUICK==='toxicq' && r.category!=='toxic') return false;
+    if(QUICK==='spamq' && r.category!=='spam') return false;
+    if(QUICK==='best' && !(r.category==='benign' && r.level===0 && r.confidence>=0.85)) return false;
+    if(QUICK==='doubted' && !(r.level>0 || r.confidence<0.85)) return false;
+    if(QUICK==='banusers'){ const u=userOf(r); if(!u || sanctionFor(usermap[u.user_id]||[])!=='ban') return false; }
+    if(QUICK==='warnusers'){ const u=userOf(r); if(!u || sanctionFor(usermap[u.user_id]||[])!=='warning') return false; }
     if(lvl!=='' && r.level!==Number(lvl)) return false;
     if(st && stateOf(r)!==st) return false;
     if(smin!=='' && (r.severity==null || r.severity<Number(smin))) return false;
@@ -666,6 +850,11 @@ function filteredRows(){
     else d=a.gid-b.gid;
     return d*SORT_DIR;
   });
+  if(QUICK==='best'){
+    rows.sort((a,b)=>b.confidence-a.confidence);
+    const topEl = $('#bestTop');
+    rows = rows.slice(0, Math.max(1, parseInt((topEl && topEl.value) || '20', 10) || 20));
+  }
   return rows;
 }
 function stateOptions(cur){
@@ -755,18 +944,69 @@ document.addEventListener('keydown', e=>{
   }
 });
 function download(name, content, type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
-function exportCsv(){
-  const rows = REVIEW.filter(r=>SEL.has(r.id_full));
+let QUICK = null;
+function conjuntoName(){ return TRY_ACTIVE ? 'subido' : 'demo'; }
+function filtroName(){ return QUICK || 'seleccion'; }
+function savePhrase(r){ if(!r.span_model) return ''; const cb=$('#saveNoText'); return (cb && cb.checked) ? maskProfanity(r.span_model) : r.span_model; }
+function saveRowsSel(){ return REVIEW.filter(r=>SEL.has(r.id_full)); }
+async function buildExportRows(rows){
+  const out = [];
+  for(const r of rows){
+    const u = userOf(r); const cl = policyClause(r.category);
+    const clausulaTxt = cl ? (cl.id + ' ' + (LANG==='es' ? cl.name_es : cl.name_en)) : (r.clause || '');
+    const h = await expHashOf(u?u.user_id:'—', r.id_full, r.text, r.span_model||'', clausulaTxt, (u&&u.timestamp) || r.run_ts || '');
+    out.push({id:r.id_full, usuario:u?u.user_id:'', canal:u?u.canal:'', fecha:(u&&u.timestamp)||r.run_ts||'',
+      categoria:r.category, gravedad:r.severity==null?'':r.severity, nivel:levelLabel(r.level),
+      clausula:clausulaTxt, frase:savePhrase(r), hash:h});
+  }
+  return out;
+}
+function csvOf(rows){
+  const head = ['id','usuario','canal','fecha','categoria','gravedad','nivel','clausula','frase','hash'];
   const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
-  const lines = [['id_full','category','severity','phrase','source','level','confidence','state'].join(',')];
-  rows.forEach(r=>lines.push([esc(r.id_full),esc(r.category),esc(r.severity==null?'':r.severity),esc(r.span_model||''),esc(srcLabel(r.source)),r.level,r.confidence.toFixed(4),stateOf(r)].join(',')));
-  download('hazmat_seleccion.csv', lines.join('\n'), 'text/csv;charset=utf-8');
+  return '\ufeff' + head.join(',') + '\n' + rows.map(r=>head.map(k=>esc(r[k])).join(',')).join('\n');
 }
-function exportJson(){
-  const rows = REVIEW.filter(r=>SEL.has(r.id_full)).map(r=>({...r, state: stateOf(r)}));
-  download('hazmat_seleccion.json', JSON.stringify(rows,null,2), 'application/json');
+function leemeText(n){
+  return ['HAZMAT·SHIELD — exportación de casos', `Conjunto: ${conjuntoName()}`, `Fecha: ${new Date().toISOString()}`,
+    `Filtro: ${filtroName()}`, `Casos: ${n}`, 'Versión: HAZMAT·SHIELD demo 1.0 (P16)',
+    'Aviso: conjunto sintético de demostración si aplica; no entra en las métricas oficiales.',
+    'Lo guardado es apoyo para la decisión de una persona, no un veredicto final. Nada se subió a ningún servidor.'].join('\n');
 }
-['fCat','fSource','fLevel','fState','fUser','fSevMin','fSevMax','fSort'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', renderReview); });
+async function exportCsv(){
+  const rows = saveRowsSel(); if(!rows.length) return;
+  if(rows.some(r=>r.category==='threat') && !confirm(t('saveViolentWarn'))) return;
+  const exp = await buildExportRows(rows);
+  download('hazmat_' + conjuntoName() + '_' + new Date().toISOString().slice(0,10) + '_' + filtroName() + '.csv', csvOf(exp), 'text/csv;charset=utf-8');
+}
+async function exportJson(){
+  const rows = saveRowsSel(); if(!rows.length) return;
+  if(rows.some(r=>r.category==='threat') && !confirm(t('saveViolentWarn'))) return;
+  const exp = await buildExportRows(rows);
+  download('hazmat_' + conjuntoName() + '_' + new Date().toISOString().slice(0,10) + '_' + filtroName() + '.json', JSON.stringify(exp,null,2), 'application/json');
+}
+async function saveToFolder(){
+  const rows = saveRowsSel(); if(!rows.length) return;
+  if(rows.some(r=>r.category==='threat') && !confirm(t('saveViolentWarn'))) return;
+  const st = $('#saveStatus');
+  if(!window.showDirectoryPicker){
+    await exportCsv(); await exportJson();
+    download('LEEME_' + conjuntoName() + '.txt', leemeText(rows.length), 'text/plain;charset=utf-8');
+    if(st) st.textContent = t('saveFallback');
+    return;
+  }
+  try{
+    const dir = await window.showDirectoryPicker();
+    const exp = await buildExportRows(rows);
+    const fecha = new Date().toISOString().slice(0,10);
+    const base = 'hazmat_' + conjuntoName() + '_' + fecha + '_' + filtroName();
+    const write = async (name, content, type)=>{ const fh = await dir.getFileHandle(name, {create:true}); const ws = await fh.createWritable(); await ws.write(new Blob([content], {type})); await ws.close(); };
+    await write(base + '.csv', csvOf(exp), 'text/csv;charset=utf-8');
+    await write(base + '.json', JSON.stringify(exp, null, 2), 'application/json');
+    await write('LEEME.txt', leemeText(exp.length), 'text/plain;charset=utf-8');
+    if(st) st.textContent = t('saveOk');
+  }catch(e){ if(e && e.name!=='AbortError'){ if(st) st.textContent = t('saveFallback'); } }
+}
+['fCat','fSource','fLevel','fState','fUser','fSevMin','fSevMax','fSort'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', ()=>{ QUICK = null; renderReview(); }); });
 ['fDoubt','fDisagree'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', renderReview); });
 const _sd=$('#sortDirBtn'); if(_sd) _sd.addEventListener('click',()=>{ SORT_DIR*=-1; _sd.textContent=SORT_DIR<0?'↓':'↑'; renderReview(); });
 const _mv=$('#markVisibleBtn'); if(_mv) _mv.addEventListener('click',()=>{ VISIBLE.forEach(r=>SEL.add(r.id_full)); saveSel(); renderReview(); });
@@ -922,6 +1162,7 @@ async function handleTryFile(file){
   hideTryError();
   TRY.rows = []; TRY.headers = []; TRY.results = null; TRY.quality = null; TRY.metrics = null;
   TRY.fileName = file.name; TRY.fileSize = file.size;
+  TRY.synthetic = ['ejemplo_prueba.csv','ejemplo_videojuego.csv','ejemplo_restaurante.csv','ejemplo_comunidad.csv'].includes(file.name);
   $('#tryCols').style.display = 'none'; $('#tryQualityCard').style.display = 'none'; $('#tryMetricsCard').style.display = 'none';
   $('#viewQueueBtn').disabled = true; $('#tryStatus').textContent = '';
   if(file.size > 20*1024*1024){ tryError(t('tryTooBig')); setTryProgress(0,'tryPhaseRead'); return; }
@@ -1131,6 +1372,7 @@ async function analyzeTry(){
     setTryProgress(100,'tryPhaseDone');
     $('#tryStatus').textContent = '✅ ' + t('tryDone');
     $('#viewQueueBtn').disabled = false;
+    const _grb = $('#genReportBtn'); if(_grb) _grb.disabled = false;
   }catch(e){
     console.warn(e);
     if(!(e && e.tryHandled)) tryError(t('tryParseErr'));
@@ -1227,7 +1469,7 @@ function runQuickExample(kind){
   hideTryError();
   TRY.rows = [{texto:s.texto, etiqueta:s.etiqueta, user_id:s.user_id, canal:s.canal, timestamp:s.timestamp}];
   TRY.headers = ['texto','etiqueta','user_id','canal','timestamp'];
-  TRY.results = null; TRY.quality = null; TRY.metrics = null; TRY.fileName = 'ejemplo-' + kind;
+  TRY.results = null; TRY.quality = null; TRY.metrics = null; TRY.fileName = 'ejemplo-' + kind; TRY.synthetic = true;
   $('#tryQualityCard').style.display = 'none'; $('#tryMetricsCard').style.display = 'none';
   $('#viewQueueBtn').disabled = true; $('#tryStatus').textContent = '';
   $('#tryFileInfo').textContent = 'ejemplo-' + kind + '.csv · 1 ' + t('qTotal');
@@ -1301,7 +1543,7 @@ if(_wt){ _wt.checked = WELLBEING; _wt.addEventListener('change', e=>{ setWellbei
 const _cta = $('#tryCta'); if(_cta) _cta.addEventListener('click', ()=>{ document.querySelector('button[data-screen="try"]').click(); });
 ['ex1','ex2','ex3'].forEach(k=>{ const el = document.getElementById(k+'Btn'); if(el) el.addEventListener('click', ()=>runQuickExample(k)); });
 const _cb = $('#certBtn'); if(_cb) _cb.addEventListener('click', async ()=>{ const cert = await buildCert(); download('hazmat_certificado_auditoria.json', JSON.stringify(cert,null,2), 'application/json'); });
-const _cp2 = $('#certPdfBtn'); if(_cp2) _cp2.addEventListener('click', async ()=>{ const cert = await buildCert(); const cp = $('#certPrint'); if(cp) cp.innerHTML = certPrintHtml(cert); window.print(); });
+const _cp2 = $('#certPdfBtn'); if(_cp2) _cp2.addEventListener('click', async ()=>{ const cert = await buildCert(); const cp = $('#certPrint'); if(cp) cp.innerHTML = certPrintHtml(cert); document.body.dataset.printKind = 'cert'; window.print(); document.body.dataset.printKind = ''; });
 const _fp = $('#footPrivacyLink'); if(_fp){ _fp.addEventListener('click', ()=>openModal('privacy')); _fp.addEventListener('keydown', e=>{ if(e.key==='Enter') openModal('privacy'); }); }
 const _fd = $('#footDeleteLink'); if(_fd){ _fd.addEventListener('click', ()=>openModal('delete')); _fd.addEventListener('keydown', e=>{ if(e.key==='Enter') openModal('delete'); }); }
 const _mc = $('#modalClose'); if(_mc) _mc.addEventListener('click', closeModal);
@@ -1407,7 +1649,7 @@ async function openExpediente(row, forcedAction){
   const db = $('#expDlBtn');
   if(db) db.onclick = ()=>download('expediente_' + audit + '.json', JSON.stringify(EXP_CUR, null, 2), 'application/json');
   const pb = $('#expPdfBtn');
-  if(pb) pb.onclick = ()=>{ const cp = $('#certPrint'); if(cp) cp.innerHTML = expPrintHtml(EXP_CUR); window.print(); };
+  if(pb) pb.onclick = ()=>{ const cp = $('#certPrint'); if(cp) cp.innerHTML = expPrintHtml(EXP_CUR); document.body.dataset.printKind = 'cert'; window.print(); document.body.dataset.printKind = ''; };
 }
 function openExpedienteById(id, action){ const r = REVIEW.find(x=>x.id_full===id); if(r) openExpediente(r, action); }
 function openExpedienteReceipt(ix){
@@ -1425,6 +1667,183 @@ if(_gt) _gt.addEventListener('click', ()=>{
 });
 const _exc = $('#expClose'); if(_exc) _exc.addEventListener('click', closeExpediente);
 const _exb = $('#expBackdrop'); if(_exb) _exb.addEventListener('click', e=>{ if(e.target===_exb) closeExpediente(); });
+
+// ---- P16: filtros rápidos, guardado en carpeta, conjuntos demo e INFORME ----
+function applyQuick(key){
+  QUICK = (QUICK===key ? null : key);
+  const catMap = {violent:'threat', hateq:'hate', toxicq:'toxic', spamq:'spam', best:'benign'};
+  if(QUICK && catMap[QUICK]){ const s=$('#fCat'); if(s) s.value = catMap[QUICK]; }
+  if(QUICK==='doubted'){ const c=$('#fDoubt'); if(c) c.checked = true; }
+  renderReview();
+}
+let REPORT_BUILT = false;
+function repLocale(){ return LANG==='es' ? 'es-ES' : 'en-US'; }
+function repNum(n){ return Number(n).toLocaleString(repLocale()); }
+function repMoney(x){ return '$' + Number(x||0).toLocaleString(repLocale(), {minimumFractionDigits:6, maximumFractionDigits:6}); }
+function mappedGold(r){ const g = r.label_gold || ''; return (g==='positivo' || g==='neutro') ? 'benign' : g; }
+function reportSections(){
+  const out = new Set(['limits']);
+  document.querySelectorAll('#reportChecks input[data-sec]').forEach(cb=>{ if(cb.checked) out.add(cb.dataset.sec); });
+  return out;
+}
+function updatePrintEnabled(){
+  const any = [...document.querySelectorAll('#reportChecks input[data-sec]:not([data-sec="limits"])')].some(cb=>cb.checked);
+  const b = $('#printReportBtn'); if(b) b.disabled = !(REPORT_BUILT && any);
+}
+function applyTemplate(name){
+  if(name !== 'custom'){
+    const pct = ['summary','results','charts'];
+    document.querySelectorAll('#reportChecks input[data-sec]').forEach(cb=>{
+      const sec = cb.dataset.sec;
+      if(sec==='limits'){ cb.checked = true; return; }
+      cb.checked = name==='full' ? true : pct.includes(sec);
+    });
+  }
+  const lbl = $('#tplModeLbl'); if(lbl) lbl.textContent = name==='pct' ? t('tplPct') : name==='full' ? t('tplFull') : t('tplCustom');
+  updatePrintEnabled();
+}
+function svgBars(title, entries){
+  const max = Math.max(1, ...entries.map(e=>e[1]));
+  const w = 560, pad = 120, rowH = 22, h = 36 + entries.length*rowH;
+  let s = `<p><b>${escapeHtml(title)}</b></p><svg width="100%" viewBox="0 0 ${w} ${h}" role="img">`;
+  entries.forEach((e,i)=>{ const y = 28 + i*rowH; const bw = Math.round((w-pad-60)*e[1]/max);
+    s += `<text x="0" y="${y+13}" font-size="12" fill="#111">${escapeHtml(String(e[0]))}</text><rect x="${pad}" y="${y}" width="${bw}" height="14" fill="#111"></rect><text x="${pad+bw+6}" y="${y+13}" font-size="12" fill="#111">${e[1]}</text>`; });
+  return s + '</svg>';
+}
+async function buildReport(){
+  const rows = TRY.results || [];
+  const st = $('#reportStatus');
+  if(!rows.length){ if(st) st.textContent = t('repNoData'); return; }
+  if(!DATA.datacard){ try{ DATA.datacard = await loadJSON('data/datacard.json', null); }catch(e){} }
+  const secs = reportSections();
+  const includeText = ($('#repIncludeText')||{}).checked;
+  const prepared = ($('#repPreparedFor')||{}).value || '';
+  const synthetic = !!TRY.synthetic;
+  const now = new Date(), nowStr = now.toLocaleString(repLocale());
+  const POS = ['threat','hate','sexual','toxic','spam'];
+  const resolved = rows.filter(r=>r.level<2).length;
+  const coverage = rows.length ? resolved/rows.length : 0;
+  const toReview = rows.filter(r=>r.level===2).length;
+  const totalCost = rows.reduce((a,r)=>a+(r.cost_usd||0), 0);
+  const usersG = {};
+  rows.forEach(r=>{ const k = r.user_id || t('tryNoUser'); (usersG[k] = usersG[k] || []).push(r); });
+  const userRec = Object.entries(usersG)
+    .map(([uid,rs])=>({uid, canal: rs[0].canal||'—', n: rs.length, max: Math.max(0, ...rs.map(x=>x.severity||0)), rec: sanctionFor(rs), rows: rs}))
+    .sort((a,b)=> b.max-a.max || b.n-a.n);
+  const banUsers = userRec.filter(u=>u.rec==='ban');
+  const warnUsers = userRec.filter(u=>u.rec==='warning');
+  const withLab = rows.filter(r=>r.label_gold);
+  const per = {}, conf = {}, predCounts = {};
+  rows.forEach(r=>{ predCounts[r.pred] = (predCounts[r.pred]||0)+1; });
+  withLab.forEach(r=>{ const g = mappedGold(r); per[g] = per[g] || {n:0, correct:0}; per[g].n++; if(r.pred===g) per[g].correct++; conf[g] = conf[g] || {}; conf[g][r.pred] = (conf[g][r.pred]||0)+1; });
+  const predCats = [...new Set(rows.map(r=>r.pred))];
+  const fp = withLab.filter(r=>mappedGold(r)==='benign' && POS.includes(r.pred));
+  const fnL = withLab.filter(r=>POS.includes(mappedGold(r)) && r.pred==='benign');
+  const rowHashes = [];
+  for(const r of rows){
+    const u = userOf(r); const cl = policyClause(r.category);
+    const clTxt = cl ? (cl.id + ' ' + (LANG==='es'?cl.name_es:cl.name_en)) : (r.clause||'');
+    rowHashes.push(await expHashOf(u?u.user_id:'—', r.id_full, r.text, r.span_model||'', clTxt, (u&&u.timestamp)||r.run_ts||''));
+  }
+  const payload = {dataset: TRY.fileName||conjuntoName(), generated_at: now.toISOString(), sections: [...secs].sort(),
+    coverage: +coverage.toFixed(4), toReview, usersBan: banUsers.map(u=>u.uid), usersWarn: warnUsers.map(u=>u.uid),
+    totalCost: +totalCost.toFixed(6), rows: rows.map((r,i)=>r.id_full + ':' + rowHashes[i].slice(0,12))};
+  const fpHash = await sha256Hex(JSON.stringify(payload));
+  const repId = fpHash.slice(0,12);
+  const phraseHtml = r => includeText
+    ? `<mark class="hl-model">${escapeHtml(r.span_model||'')}</mark>`
+    : `<span class="note">${t('repHiddenPhrase')}</span>`;
+  const parts = [];
+  if(secs.has('cover')){
+    parts.push(`<div class="rpt-sec"><h1>${t('repCoverTitle')}</h1><p><b>${t('repDataset')}:</b> ${escapeHtml(TRY.fileName||conjuntoName())}</p><p><b>${t('repDate')}:</b> ${escapeHtml(nowStr)}</p><p><b>${t('repId')}:</b> #${repId}</p><p><b>${t('repVersion')}:</b> HAZMAT·SHIELD demo 1.0 (P16)</p>${synthetic?`<p><b>⚠️ ${t('repSynthetic')}</b></p>`:''}<p><b>${t('repPrepared')}:</b> ${escapeHtml(prepared||'______')}</p></div>`);
+  }
+  if(secs.has('summary')){
+    const c1 = t('repConcl1').replace('{n}', repNum(rows.length)).replace('{cov}', (coverage*100).toFixed(1)).replace('{rev}', repNum(toReview));
+    const c2 = t('repConcl2').replace('{fn}', repNum(fnL.length)).replace('{fp}', repNum(fp.length));
+    const c3 = t('repConcl3').replace('{cost}', totalCost.toFixed(6));
+    parts.push(`<div class="rpt-sec rpt-page"><h2>${t('repSummary')}</h2><div class="rpt-kpis">
+      <div class="rpt-kpi"><div class="v">${repNum(rows.length)}</div><div class="l">${t('repMsgs')}</div></div>
+      <div class="rpt-kpi"><div class="v">${(coverage*100).toFixed(1)}%</div><div class="l">${t('repNoEyesPct')}</div></div>
+      <div class="rpt-kpi"><div class="v">${repNum(toReview)}</div><div class="l">${t('repToReview')}</div></div>
+      <div class="rpt-kpi"><div class="v">${repNum(banUsers.length)}</div><div class="l">${t('repUsersBan')}</div></div>
+      <div class="rpt-kpi"><div class="v">${repNum(warnUsers.length)}</div><div class="l">${t('repUsersWarn')}</div></div>
+      <div class="rpt-kpi"><div class="v">${repMoney(totalCost)}</div><div class="l">${t('repCostTotal')}</div></div></div>
+      <p>${escapeHtml(c1)}</p><p>${escapeHtml(c2)}</p><p>${escapeHtml(c3)}</p></div>`);
+  }
+  if(secs.has('method')) parts.push(`<div class="rpt-sec"><h2>${t('repMethod')}</h2><p>${escapeHtml(t('repMethodBody'))}</p></div>`);
+  if(secs.has('results')){
+    let h = `<div class="rpt-sec"><h2>${t('repResults')}</h2>`;
+    if(withLab.length){
+      h += `<table><thead><tr><th>${t('repExpected')}</th><th>n</th><th>${t('repCorrect')}</th><th>${t('repPrecision')}</th><th>${t('repRecall')}</th></tr></thead><tbody>` +
+        Object.keys(per).sort().map(g=>{ const p = per[g]; const prec = predCounts[g] ? p.correct/predCounts[g] : 0; const rec = p.n ? p.correct/p.n : 0;
+          return `<tr><td>${escapeHtml(catLabel(g))}</td><td>${p.n}</td><td>${p.correct}</td><td>${(prec*100).toFixed(1)}%</td><td>${(rec*100).toFixed(1)}%</td></tr>`; }).join('') + '</tbody></table>';
+      h += `<p><b>${t('repConfusion')}:</b></p><table><thead><tr><th>${t('repExpected')} \\ ${t('repPredicted')}</th>${predCats.map(p=>`<th>${escapeHtml(catLabel(p))}</th>`).join('')}</tr></thead><tbody>` +
+        Object.keys(per).sort().map(g=>`<tr><td><b>${escapeHtml(catLabel(g))}</b></td>` + predCats.map(p=>`<td>${(conf[g]||{})[p]||0}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+    } else h += `<p>${t('tryNoLabel')}</p>`;
+    h += '</div>'; parts.push(h);
+  }
+  if(secs.has('errors')){
+    const list = arr => arr.length ? arr.map(r=>{ const u = userOf(r);
+      return `<div class="rpt-phrase"><span class="mono">${escapeHtml(r.id_full.slice(-6))}</span> · ${escapeHtml(u?u.user_id:t('tryNoUser'))} · ${escapeHtml(catLabel(mappedGold(r)))} → ${escapeHtml(catLabel(r.pred))} · ${phraseHtml(r)}</div>`; }).join('') : `<p>${t('repNoErrors')}</p>`;
+    parts.push(`<div class="rpt-sec"><h2>${t('repErrors')}</h2><h3>${t('repFN')} (${fnL.length})</h3>${list(fnL)}<h3>${t('repFP')} (${fp.length})</h3>${list(fp)}</div>`);
+  }
+  if(secs.has('charts')){
+    const byCat = Object.entries(predCounts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[catLabel(k), v]);
+    const byLvl = [0,1,2].map(l=>[levelLabel(l), rows.filter(r=>r.level===l).length]);
+    parts.push(`<div class="rpt-sec"><h2>${t('repCharts')}</h2>${svgBars(t('repByCategory'), byCat)}${svgBars(t('repByLevel'), byLvl)}</div>`);
+  }
+  if(secs.has('users')){
+    parts.push(`<div class="rpt-sec"><h2>${t('repUsers')}</h2><table><thead><tr><th>${t('rUser')}</th><th>${t('rCanal')}</th><th>${t('casesLbl')}</th><th>${t('maxSevLbl')}</th><th>${t('sanctionLbl')}</th></tr></thead><tbody>` +
+      userRec.map(u=>`<tr><td>${escapeHtml(u.uid)}</td><td>${escapeHtml(u.canal)}</td><td>${u.n}</td><td>${u.max}</td><td>${escapeHtml(sanctionLabel(u.rec))}</td></tr>`).join('') + '</tbody></table></div>');
+  }
+  if(secs.has('files')){
+    const tb = banUsers.slice(0,10);
+    let h = `<div class="rpt-sec"><h2>${t('repFiles')}</h2>`;
+    if(!tb.length) h += `<p>${t('repNoFiles')}</p>`;
+    tb.forEach(u=>{
+      const rep = [...u.rows].sort((a,b)=>(b.severity||0)-(a.severity||0))[0];
+      const hi = rows.indexOf(rep);
+      const cl = policyClause(rep.category);
+      const clTxt = cl ? (cl.id + ' ' + (LANG==='es'?cl.name_es:cl.name_en)) : '—';
+      h += `<p><b>${escapeHtml(u.uid)}</b> · ${escapeHtml(u.canal)} · ${t('expClause')}: ${escapeHtml(clTxt)} · ${escapeHtml(catLabel(rep.category))} · sev ${rep.severity}</p><div class="rpt-phrase">${phraseHtml(rep)}</div><p class="mono">${escapeHtml(rep.id_full)} · SHA-256 ${rowHashes[hi].slice(0,12)}…</p>`;
+    });
+    if(banUsers.length > 10) h += `<p class="note">+${banUsers.length-10} ${t('repMoreFiles')}</p>`;
+    h += '</div>'; parts.push(h);
+  }
+  parts.push(`<div class="rpt-sec"><h2>${t('repLimits')}</h2><p>${escapeHtml(t('repLimitsBody'))}</p>${synthetic?`<p><b>⚠️ ${t('repSynthetic')}</b></p>`:''}</div>`);
+  if(secs.has('annexes')){
+    let h = `<div class="rpt-sec rpt-page"><h2>${t('repAnnexA')}</h2><table><thead><tr><th>ID</th><th>${t('rUser')}</th><th>${t('rCategory')}</th><th>${t('rSeverity')}</th><th>${t('rLevel')}</th><th>${t('clauseLbl')}</th><th>hash</th></tr></thead><tbody>`;
+    rows.forEach((r,i)=>{ const u = userOf(r); const cl = policyClause(r.category);
+      h += `<tr><td class="mono">${escapeHtml(r.id_full.slice(-6))}</td><td>${escapeHtml(u?u.user_id:'—')}</td><td>${escapeHtml(catLabel(r.category))}</td><td>${r.severity!=null?r.severity:'—'}</td><td>${levelLabel(r.level)}</td><td>${cl?cl.id:'—'}</td><td class="mono">${rowHashes[i].slice(0,12)}</td></tr>`; });
+    h += '</tbody></table></div>';
+    const prov = (DATA.datacard && DATA.datacard.provenance) || {};
+    const pentries = Object.entries(prov);
+    h += `<div class="rpt-sec"><h2>${t('repAnnexB')}</h2>` +
+      (pentries.length ? '<table><thead><tr><th>' + t('rSource') + '</th><th>Licencia</th><th>Fuente</th></tr></thead><tbody>' + pentries.map(([k,v])=>`<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v.license||'—')}</td><td>${escapeHtml(v.source||'—')}</td></tr>`).join('') + '</tbody></table>' : `<p>${t('noData')}</p>`) +
+      `<p>${t('repSynthetic')}</p></div>`;
+    h += `<div class="rpt-sec"><h2>${t('repAnnexC')}</h2>` + String(t('repGlossary')).split('\n').map(l=>`<p>${escapeHtml(l)}</p>`).join('') + '</div>';
+    parts.push(h);
+  }
+  parts.push(`<div class="rpt-sec rpt-page"><h2>${t('repFingerprint')}</h2><p class="mono" style="word-break:break-all" id="repFingerprint">${fpHash}</p><p><b>${t('repId')}:</b> #${repId}</p><p style="margin-top:36px;border-top:1px solid #111;padding-top:6px;width:55%">${t('repApprovedBy')}</p><p style="border-top:1px solid #111;padding-top:6px;width:55%;margin-top:28px">${t('repSignature')}</p><p class="note">${t('repEnd')}</p></div>`);
+  const sheet = $('#reportSheet'); if(sheet) sheet.innerHTML = parts.join('');
+  const cp = $('#certPrint'); if(cp) cp.innerHTML = '';
+  REPORT_BUILT = true; updatePrintEnabled();
+  if(st) st.textContent = `${t('repId')} #${repId} · ${rows.length} ${t('casesLbl')}`;
+}
+// wiring P16: filtros rápidos, guardar, conjuntos demo e informe
+[['qViolentBtn','violent'],['qHateBtn','hateq'],['qToxicBtn','toxicq'],['qSpamBtn','spamq'],['qBestBtn','best'],['qDoubtedBtn','doubted'],['qBanUsersBtn','banusers'],['qWarnUsersBtn','warnusers']].forEach(([id,key])=>{ const el=document.getElementById(id); if(el) el.addEventListener('click', ()=>applyQuick(key)); });
+const _bt = $('#bestTop'); if(_bt) _bt.addEventListener('change', ()=>{ if(QUICK==='best') renderReview(); });
+const _sf = $('#saveFolderBtn'); if(_sf) _sf.addEventListener('click', saveToFolder);
+const _ds = $('#demoSetSel');
+if(_ds) _ds.addEventListener('change', e=>{ const a=$('#demoSetDl'); if(a) a.href = e.target.value; });
+const _rd2 = $('#runDemoSetBtn');
+if(_rd2) _rd2.addEventListener('click', async ()=>{ const name = (_ds && _ds.value) || 'ejemplo_prueba.csv'; try{ const blob = await (await fetch(name)).blob(); handleTryFile(new File([blob], name, {type:'text/csv'})); }catch(e){ tryError(t('tryParseErr')); } });
+const _gr = $('#genReportBtn'); if(_gr) _gr.addEventListener('click', ()=>{ document.querySelector('button[data-screen="report"]').click(); buildReport(); });
+const _br = $('#buildReportBtn'); if(_br) _br.addEventListener('click', buildReport);
+const _pr = $('#printReportBtn'); if(_pr) _pr.addEventListener('click', ()=>{ document.body.dataset.printKind = 'report'; window.print(); document.body.dataset.printKind = ''; });
+['tplPctBtn','tplFullBtn','tplCustomBtn'].forEach((id,ix)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click', ()=>applyTemplate(['pct','full','custom'][ix])); });
+document.querySelectorAll('#reportChecks input[data-sec]').forEach(cb=>{ if(cb.dataset.sec!=='limits') cb.addEventListener('change', ()=>{ const l=$('#tplModeLbl'); if(l) l.textContent = t('tplCustom'); updatePrintEnabled(); }); });
+applyTemplate('pct');
 
 applyPrefs();
 init();
