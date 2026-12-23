@@ -1,6 +1,6 @@
 {
   "threshold": 0.85,
   "coverage": 0.9606,
-  "risk": 0.194,
+  "risk": 0.1254,
   "note": "Umbral de operacion con menor riesgo de falsos negativos. A la izquierda (mas cobertura) el riesgo sube rapidamente; a la derecha cae la cobertura sin bajar el riesgo."
 }

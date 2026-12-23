@@ -89,6 +89,7 @@
       <button class="btn" id="revealAll">Revelar todo</button>
       <button class="btn primary" id="nextPair">Siguiente par</button>
     </div>
+    <div id="voteStatus" class="note" style="margin-top:10px">Sin voto registrado en esta sesión.</div>
   </section>
 
   <!-- SHIELD -->
@@ -123,6 +124,7 @@
 const $ = s => document.querySelector(s);
 let DATA = { metrics:null, frontier:null, cliff:null, queue:null, receipt:[] };
 let qIndex = 0, qTimer = 15, qTimerInt = null;
+let VOTES = [];
 
 async function loadJSON(name, fallback=null){ try{ const r = await fetch(name); return await r.json(); }catch(e){ console.warn(name, e); return fallback; } }
 async function loadJSONL(name, fallback=[]){ try{ const r = await fetch(name); const txt = await r.text();
@@ -144,14 +146,15 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   t.classList.add('active');
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $('#screen-'+t.dataset.screen).classList.add('active');
-  if(t.dataset.screen==='queue') startQueue();
+  if(t.dataset.screen==='queue') startQueue(); else clearInterval(qTimerInt);
 }));
 
 // ---- texto oculto ----
 function revealText(el){ el.classList.toggle('revealed'); }
 
 // ---- QUEUE ----
-function pill(cat){ return `<span class="pill ${cat||'ambiguous'}">${cat||'?'}</span>`; }
+function pill(cat){ const c=cat||'ambiguous'; const safe=/^[a-z_]+$/.test(c)?c:'ambiguous';
+  return `<span class="pill ${safe}">${escapeHtml(c)}</span>`; }
 function masked(text){ return `<span class="hidden-text" onclick="revealText(this)">${escapeHtml(text)}</span> <span class="reveal-hint">(clic para revelar)</span>`; }
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function startQueue(){
@@ -162,18 +165,30 @@ function startQueue(){
 function renderPair(){
   const items = DATA.queue.items || [];
   if(items.length < 2){ $('#duel').innerHTML = `<div class="card">Sin suficientes elementos en cola.</div>`; return; }
-  const a = items[qIndex % items.length], b = items[(qIndex+1) % items.length];
+  const idx = ((qIndex % items.length) + items.length) % items.length;
+  const a = items[idx], b = items[(idx+1) % items.length];
+  CURRENT_PAIR = {a, b};
   $('#duel').innerHTML = `
-    <div class="duel-card">${pill(a.category)} <div class="meta">sev ${a.severity} · ${a.source}</div>
+    <div class="duel-card">${pill(a.category)} <div class="meta">sev ${a.severity} · ${escapeHtml(a.source||'')}</div>
       <div style="flex:1;margin:10px 0">${masked(a.text)}</div>
       ${a.span?`<div class="note"><b>span:</b> ${masked(a.span)}</div>`:''}
-      <div class="note"><b>cláusula:</b> ${escapeHtml(a.clause||'')}</div></div>
-    <div class="duel-card">${pill(b.category)} <div class="meta">sev ${b.severity} · ${b.source}</div>
+      <div class="note"><b>cláusula:</b> ${escapeHtml(a.clause||'')}</div>
+      <button class="btn danger" style="margin-top:10px" onclick="markUrgent('a')">Marcar urgente</button></div>
+    <div class="duel-card">${pill(b.category)} <div class="meta">sev ${b.severity} · ${escapeHtml(b.source||'')}</div>
       <div style="flex:1;margin:10px 0">${masked(b.text)}</div>
       ${b.span?`<div class="note"><b>span:</b> ${masked(b.span)}</div>`:''}
-      <div class="note"><b>cláusula:</b> ${escapeHtml(b.clause||'')}</div></div>`;
-  $('#qcount').textContent = `${qIndex+1}/${items.length} pares`;
-  $('#qprog').style.width = `${Math.min(100,(qIndex+1)/Math.max(1,items.length)*100)}%`;
+      <div class="note"><b>cláusula:</b> ${escapeHtml(b.clause||'')}</div>
+      <button class="btn danger" style="margin-top:10px" onclick="markUrgent('b')">Marcar urgente</button></div>`;
+  $('#qcount').textContent = `${idx+1}/${items.length} pares`;
+  $('#qprog').style.width = `${Math.min(100,(idx+1)/Math.max(1,items.length)*100)}%`;
+}
+let CURRENT_PAIR = null;
+function markUrgent(side){
+  const it = CURRENT_PAIR ? CURRENT_PAIR[side] : null;
+  if(!it) return;
+  VOTES.push({id: it.id, category: it.category});
+  const el = $('#voteStatus');
+  if(el) el.textContent = `Voto local registrado: ${it.category} (id ${it.id}) · total en sesión: ${VOTES.length}`;
 }
 $('#nextPair').addEventListener('click',()=>{ qIndex++; startQueue(); });
 $('#revealAll').addEventListener('click',()=>{ document.querySelectorAll('.hidden-text').forEach(x=>x.classList.add('revealed')); });
@@ -196,7 +211,7 @@ function renderShield(){
   // tabla configs
   const thead = $('#cfgTable thead'), tbody = $('#cfgTable tbody');
   thead.innerHTML = `<tr><th>Config</th><th>Umbral</th><th>T1</th><th>Ojos</th><th>Escalado</th><th>Kappa</th><th>Span-F1</th><th>Costo</th></tr>`;
-  tbody.innerHTML = cfgs.map(c=>`<tr><td class="mono">${c.config}</td><td>${c.threshold}</td>
+  tbody.innerHTML = cfgs.map(c=>`<tr><td class="mono">${escapeHtml(c.config)}</td><td>${c.threshold}</td>
     <td>${c.uses_tier1?'sí':'no'}</td><td>${c.eyes_saved}</td><td>${c.escalated_human}</td>
     <td>${fmt(c.kappa)}</td><td>${c.span_f1!==undefined?fmt(c.span_f1):'—'}</td><td>$${fmt(c.cost_usd,4)}</td></tr>`).join('');
   // frontera
@@ -219,7 +234,7 @@ function renderFrontier(f){
     <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h-pad}" stroke="#26313f"/>
     <polyline points="${pts}" fill="none" stroke="#34d399" stroke-width="2.5"/>
     <polyline points="${pts2}" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="5,4"/>
-    <text x="${w-pad}" y="${h-pad-14}" fill="#8b98a8" font-size="12">cobertura (verde) · riesgo (rojo)</text>
+    <text x="${w-pad}" y="${h-pad-14}" fill="#8b98a8" font-size="12" text-anchor="end">cobertura (verde) · riesgo (rojo)</text>
     <text x="${pad+4}" y="${pad-6}" fill="#8b98a8" font-size="12">100%</text>
   </svg>`;
 }
@@ -230,7 +245,7 @@ function renderReceipt(){
   const thead=$('#receiptTable thead'), tbody=$('#receiptTable tbody');
   thead.innerHTML=`<tr><th>ID</th><th>Fuente</th><th>Gold</th><th>Pred</th><th>Tier</th><th>Sev</th><th>Texto</th><th>Span</th></tr>`;
   tbody.innerHTML = rows.slice(0,200).map(r=>`<tr>
-    <td class="mono">${r.gold_id}</td><td>${r.source}</td><td>${pill(r.label_gold)}</td><td>${pill(r.category||r.label_pred)}</td>
+    <td class="mono">${r.gold_id}</td><td>${escapeHtml(r.source||'')}</td><td>${pill(r.label_gold)}</td><td>${pill(r.category||r.label_pred)}</td>
     <td>${r.tier}</td><td>${r.severity??''}</td><td>${masked(r.text)}</td><td>${r.span?masked(r.span):''}</td></tr>`).join('') || '<tr><td colspan="8" class="note">Sin datos.</td></tr>';
 }
 

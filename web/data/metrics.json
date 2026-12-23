@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T22:31:37",
+  "generated_at": "2026-12-23T08:52:54",
   "configs": [
     {
       "config": "tier0_thr085",
@@ -15,6 +15,7 @@
       "accuracy": 0.96,
       "kappa": 0.9242,
       "span_f1": null,
+      "span_n": 0,
       "cost_usd": 0.0,
       "cost_per_1k": 0.0,
       "per_category": {
@@ -58,6 +59,7 @@
       "accuracy": 0.5091,
       "kappa": 0.3451,
       "span_f1": null,
+      "span_n": 0,
       "cost_usd": 0.0,
       "cost_per_1k": 0.0,
       "per_category": {
@@ -101,8 +103,9 @@
       "accuracy": 0.5216,
       "kappa": 0.3484,
       "span_f1": 0.3574,
-      "cost_usd": 0.061937,
-      "cost_per_1k": 0.002647,
+      "span_n": 2383,
+      "cost_usd": 0.065895,
+      "cost_per_1k": 0.002817,
       "per_category": {
         "threat": {
           "n": 291,
@@ -144,8 +147,9 @@
       "accuracy": 0.7536,
       "kappa": 0.5865,
       "span_f1": 0.3599,
-      "cost_usd": 0.12061,
-      "cost_per_1k": 0.005155,
+      "span_n": 3265,
+      "cost_usd": 0.126244,
+      "cost_per_1k": 0.005396,
       "per_category": {
         "threat": {
           "n": 291,
@@ -187,8 +191,9 @@
       "accuracy": 0.7172,
       "kappa": 0.5287,
       "span_f1": 0.363,
-      "cost_usd": 0.170822,
-      "cost_per_1k": 0.007302,
+      "span_n": 3638,
+      "cost_usd": 0.177437,
+      "cost_per_1k": 0.007584,
       "per_category": {
         "threat": {
           "n": 291,

@@ -5,13 +5,13 @@ Fecha: 2026-12-22.
 ## Categorías canónicas con gold
 | Categoría | Descripción | Fuentes de gold |
 |---|---|---|
-| `threat` | Amenaza creíble o intimidación explícita hacia persona/grupo. | CivilComments, HateXplain, Toxic Spans |
+| `threat` | Amenaza creíble o intimidación explícita hacia persona/grupo. | CivilComments, Toxic Spans |
 | `hate` | Discurso de odio: desprecio, insulto o violencia contra un grupo por identidad (etnia, religión, orientación, etc.). | CivilComments, HateXplain, Davidson, Toxic Spans |
 | `sexual` | Contenido sexual explícito o sexualización no consentida. | CivilComments (columna `sexual_explicit`; suplemento reproducible) |
 | `toxic` | Toxicidad general: acoso, hostilidad, agresión, contenido perturbador. | CivilComments, Toxic Spans, Davidson |
 | `spam` | Spam, publicidad engañosa, estafa, phishing. | SMS Spam |
 | `benign` | Sin riesgo (neutro). | Todas |
-| `ambiguous` | Contradicción o desacuerdo entre anotadores; no se asigna a una categoría con gold. | HateXplain (anotadores divididos) |
+| `ambiguous` | Contradicción o desacuerdo entre anotadores; no se asigna a una categoría con gold. | CivilComments (etiquetas en conflicto), HateXplain (anotadores divididos) |
 
 ### No evaluadas (demo, `is_synthetic=true`, fuera de toda métrica)
 | Categoría | Estado |
@@ -22,7 +22,7 @@ Fecha: 2026-12-22.
 ## Crosswalk (`label_source`)
 | Fuente | Regla | Notas |
 |---|---|---|
-| CivilComments | `civilcomments:*` | Mapeo directo por columnas de etiquetas. `sexual` sale de `sexual_explicit` (umbral 0.5 en suplemento). |
+| CivilComments | `civilcomments:*` | `toxicity`→`toxic`; `identity_attack`→`hate`; `sexual_explicit≥0.5`→`sexual` (suplemento); `threat`→`threat`; ninguna→`benign`; conflicto→`ambiguous`. |
 | HateXplain | `hatexplain:majority` | Mayoría de los 3 anotadores. Empate → `ambiguous`. |
 | SMS Spam | `sms:track` | `spam`/`benign` según la pista original. |
 | Davidson | `davidson:class` | Clase original: `hate`/`offensive`→`toxic`/`neither`→`benign`. |

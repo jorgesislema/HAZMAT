@@ -5,14 +5,18 @@
 HAZMAT·SHIELD is a prototype that routes online text through a cheap deterministic classifier (Tier 0),
 escalates low-confidence cases to a paid large language model (Tier 1), and sends high-severity cases to a
 simulated human review queue (Tier 2). Every decision is written to an auditable receipt. The whole pipeline
-runs under a hard budget and is fully reproducible from public datasets.
+runs under a hard budget. The demo and baked metrics are reproducible from public datasets via the documented
+pipeline (see **Data provenance**); the pipeline scripts themselves were kept out of this repo per the
+hackathon's gitignore rules (`scratch/`), so a clone runs the demo and inspects the baked outputs but does
+not regenerate `gold.db`/`results.db`.
 
 ---
 
 ## ⚠️ Content warning
 
 This project displays potentially harmful, toxic, or disturbing text **for research and moderation purposes only**.
-Content is **hidden by default** in the demo; use the reveal button to show it. It is not intended for casual reading.
+Content is **visually masked (blur) by default** in the demo; use the reveal button to show it. The masking is
+visual only — the static demo JSON served to the browser contains the underlying text. It is not intended for casual reading.
 
 ---
 
@@ -38,10 +42,16 @@ severity. Cases with severity ≥ 4 are escalated to the human queue; everything
 | Escalated to human | 921 (3.9%) |
 | Cohen's kappa (pred vs gold) | 0.59 |
 | Span-F1 (IoU, Tier 1) | 0.36 |
-| Lyber cost | $0.12061 (per 1k rows: $0.0052) |
+| Lyber cost (config) | $0.12624 (per 1k rows: $0.0054) |
 
-*Span-F1 is the mean IoU between the predicted span and the gold rationale spans, computed over **merged**
-intervals (overlapping/duplicated gold spans are fused first), so it is bounded in [0, 1].*
+*Definitions.* Span-F1 is the mean IoU between the predicted span and the gold rationale spans, computed over
+**merged** intervals (overlapping/duplicated gold spans are fused first), so it is bounded in [0, 1]. It is
+computed only on rows resolved by Tier 1 that emit a span and have a parseable gold span (`n=3,265` at
+threshold 0.85, out of 5,134 test rows with a gold span). Cohen's kappa is computed over **auto-decided rows
+only** (human-escalated rows excluded). Per-configuration cost includes **all** Tier-1 calls simulated at
+that threshold, including calls whose severity ≥ 4 escalates to a human. Frontier **risk is the false-negative
+rate only**: positives resolved with a non-positive label ÷ all positives (positives escalated to humans are
+not counted as risk); at 0.85 it is **12.5%**.
 
 Five configurations are evaluated and compared on the SHIELD screen (`tier0_thr070`, `tier0_thr085`,
 `tier0_1_thr070`, `tier0_1_thr085`, `tier0_1_thr095`).
@@ -61,7 +71,7 @@ python -m http.server 8000 --bind 127.0.0.1
 The three screens:
 
 - **QUEUE** — the human-review duel: two escalated cases, 15 s to pick which needs attention first.
-  Text is masked until you reveal it.
+  Text is masked until you reveal it. Clicking “Marcar urgente” records a local-only vote (no backend).
 - **SHIELD** — KPIs, the coverage-vs-risk frontier, **The Cliff** (the operating threshold with the lowest
   false-negative risk, `0.85`), and the per-configuration metrics table.
 - **RECEIPT** — one row per decision with the predicted label, tier, severity, span, and the model's
@@ -83,11 +93,11 @@ Six categories have gold labels. Each source is mapped to the canonical taxonomy
 
 | Source | Label rule | Categories |
 |---|---|---|
-| CivilComments (Jigsaw) | `civilcomments:*` (direct columns) | toxic, severe_toxic, threat, obscene, insult, identity_hate, sexual_explicit |
+| CivilComments (Jigsaw) | `civilcomments:*` | `toxicity`→toxic, `identity_attack`→hate, `sexual_explicit ≥0.5`→sexual, `threat`→threat, none→benign |
 | HateXplain | `hatexplain:majority` (majority of 3 annotators) | hate, toxic (offensive), benign |
 | SMS Spam | `sms:track` | spam, benign |
 | Davidson | `davidson:class` | hate, toxic (offensive), benign |
-| Toxic Spans (SemEval-2021 T5) | `toxic_spans:type` | toxic, benign |
+| Toxic Spans (SemEval-2021 T5) | `toxic_spans:type` | toxic, hate, threat |
 
 An **ambiguous** bucket holds rows that map to more than one canonical label (2,565 rows).
 
@@ -125,7 +135,8 @@ between train and test. Every file's SHA-256 is recorded in `data/datacard.json`
 - The Tier-0 + Tier-1 automation resolves ~96% of test rows, but **1,572 positive gold rows are predicted
   `benign` by Tier 1** (a real false-negative signal). It concentrates in the `sexual` supplement (contextual
   gold from `sexual_explicit ≥ 0.5` on text that is not explicitly sexual) and in contextual `toxic` cases.
-  The residual risk at the operating threshold is ~19% (see the frontier on the SHIELD screen).
+  The false-negative risk at the operating threshold (0.85) is **12.5%** (1,415 of 11,282 positives resolved
+  as non-positive; a further 774 positives are escalated to humans and are not counted as false negatives).
 - `severity` is **model output only** — it is never used as gold.
 - Tier 2 is **simulated** by the queue; no human actually labeled these rows in this prototype.
 - Budget: hard cap **$3.00**. Actual Lyber spend for the full Tier-1 run: **$0.181827**.
@@ -140,6 +151,8 @@ web/            static demo (index.html + web/data/*.json baked by P11)
 demo/           demo screenshots (QUEUE / SHIELD / RECEIPT)
 codebook.md     label taxonomy, crosswalk, severity scale, quality gates
 prereg.yaml     pre-registration of the pipeline
+LICENSE         MIT license for this repo's own materials (datasets keep their own licenses)
+requirements.txt pinned Python environment used for the (unversioned) pipeline scripts
 data/           gold.db, results.db, datacard.json  (gitignored)
 PROMPTS.md      the hackathon brief (gitignored)
 ```
@@ -155,4 +168,5 @@ PROMPTS.md      the hackathon brief (gitignored)
 - Davidson, T., Warmsley, D., Macy, M., & Weber, I. (2017). *Automated Hate Speech Detection and the Problem of
   Offensive Language.* ICWSM 2017.
 - Almeida, T., Hidalgo, J. M. G., & Yamakami, A. (2011). *Contributions to the Study of SMS Spam Filtering.*
-- Arditi, D. (2024). *[extortion/self-harm synthetic case design]*.
+- Arditi, A., Obeso, O., Syed, A., Paleka, D., Panickssery, N., Gurnee, W., & Nanda, N. (2024). *Refusal in
+  Language Models Is Mediated by a Single Direction.* NeurIPS 2024.

@@ -1,0 +1,10 @@
+# Python environment used to build gold.db / results.db and bake web/data.
+# The pipeline scripts themselves live in scratch/ (gitignored per hackathon
+# rules); this file records the exact versions used so the work is reproducible.
+# Python 3.13.1
+pandas==3.1.0
+numpy==2.5.4
+scipy==1.15.2
+scikit-learn==1.7.2
+requests==2.34.2
+playwright==1.55.0
