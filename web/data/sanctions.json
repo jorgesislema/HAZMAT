@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "note_es": "Reglas de sanción editables. El veto SIEMPRE lo aprueba una persona (Nivel 2); el programa solo recomienda y arma el expediente. Amenaza creíble o autolesión: nunca veto automático.",
+  "note_en": "Editable sanction rules. A ban is ALWAYS approved by a person (Tier 2); the program only recommends and builds the file. Credible threat or self-harm: never an automatic ban.",
+  "rules": [
+    {"id": "urgent_human", "priority": 1,
+     "when": {"hard_rule": true, "or_category_in": ["threat", "selfharm"]},
+     "action": "urgent_human",
+     "label_es": "Revisión humana urgente",
+     "label_en": "Urgent human review"},
+    {"id": "ban", "priority": 2,
+     "when": {"any_severity_gte": 4, "or_count_severity_gte_4": 3},
+     "action": "ban",
+     "label_es": "Vetar usuario y generar prueba",
+     "label_en": "Ban user and generate proof"},
+    {"id": "warning", "priority": 3,
+     "when": {"any_severity_gte": 2, "and_severity_lte": 3},
+     "action": "warning",
+     "label_es": "Emitir advertencia",
+     "label_en": "Issue warning"}
+  ]
+}

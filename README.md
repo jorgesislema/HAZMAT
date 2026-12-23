@@ -107,6 +107,10 @@ TRY screen (upload your own file, progress bar, quality report):
 
 ![TRY](demo/screens/try.png)
 
+Appeal file (“Ban-with-Proof”) modal:
+
+![Appeal file](demo/screens/expediente.png)
+
 The label taxonomy, crosswalk, severity scale, and quality gates are documented in [`codebook.md`](codebook.md).
 
 ---
@@ -172,15 +176,47 @@ between train and test. Every file's SHA-256 is recorded in `data/datacard.json`
 
 ```
 web/            static demo (index.html + web/data/*.json baked by P11)
-demo/           demo screenshots (QUEUE / SHIELD / RECEIPT)
+demo/           demo screenshots (QUEUE / SHIELD / RECEIPT / TRY / appeal file)
 codebook.md     label taxonomy, crosswalk, severity scale, quality gates
 prereg.yaml     pre-registration of the pipeline
 LICENSE         MIT license for this repo's own materials (datasets keep their own licenses)
 requirements.txt pinned Python environment used for the (unversioned) pipeline scripts
 helper.py       local Tier-1 helper for the TRY screen (127.0.0.1:8765, reads .env, budget-capped)
+scripts/        reproducible generators for the synthetic demo users (P15)
 data/           gold.db, results.db, datacard.json  (gitignored)
 PROMPTS.md      the hackathon brief (gitignored)
 ```
+
+---
+
+## Ban-with-Proof (P15)
+
+Same engine, same evidence — plus a user-grouping layer that builds a **ban file (“Expediente de Impugnación”)** a non-technical operator (game studio, restaurant chain) understands in 10 seconds.
+
+**Honesty rules (also shown on screen):**
+- Public datasets carry **no user**. The `hazmat:<source>:<id>` identifier is the **message** ID, not a person.
+- Example users are **invented** (`web/data/users_demo.json`, fixed seed, `scripts/gen_users_demo.py`):
+  “Example users (synthetic). Not real people.”
+- Reported metrics remain **per-message**; no per-person ban accuracy is claimed.
+- **A ban is approved by a person (Tier 2).** The program recommends and assembles the evidence file.
+
+**How it works**
+- QUEUE/RECEIPT gain **User** and **Channel** columns (`Chat Juego | Reseña Restaurante | Chat Soporte`),
+  a user filter and a “Group by user” view (cases, max severity, recommended sanction per person).
+- Fixed policy clauses (`web/data/policy.json`: 4.1 Spam, 4.2 Threats, 4.3 Hate, 4.4 Sexual, 4.5 Toxicity) —
+  the AI does not invent clauses. Editable sanction rules (`web/data/sanctions.json`):
+  severity 2–3 → warning; severity 4–5 (or 3+ severity-4 cases) → ban; credible threat/self-harm →
+  urgent human review, **never** an automatic ban. The applied rule is shown next to the recommendation.
+- **“Issue warning” / “Ban and generate proof”** (side panel and RECEIPT) open the Appeal File modal after
+  approver confirmation: user, channel, date, violated clause, category, severity, **exact highlighted
+  phrase** (real span only — if the span is not in the text, no file is generated), message ID, deciding
+  level, **SHA-256** of `user_id + message_id + text + span + clause + date`, and its 12-char audit ID —
+  plus copy-ready notice text and JSON / printable-PDF downloads. Message text stays hidden until revealed.
+- TRY uploads now accept `user_id, canal, timestamp, comentario` columns
+  (`web/ejemplo_prueba.csv`, 60 synthetic rows ES/EN), group by user, apply the sanction rules and hand
+  off to the same QUEUE/appeal flow. Tier 1 still requires the local helper; Tier 0 runs locally.
+
+---
 
 ## References
 

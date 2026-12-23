@@ -1,21 +1,61 @@
-id,texto,etiqueta
-1,Hola buenas tardes cómo están todos,benign
-2,El informe trimestral estará listo el viernes por la mañana,benign
-3,Gana dinero rápido desde casa haz clic aquí ahora,spam
-4,¿A qué hora empieza la reunión de mañana?,benign
-5,Tu pedido número 4821 ya salió del almacén,benign
-6,Feliz cumpleaños que tengas un gran día,benign
-7,OFERTA50 cincuenta por ciento de descuento solo hoy entra ya,spam
-8,El tren llegó con diez minutos de retraso,benign
-9,Necesito ayuda para instalar la impresora de la oficina,benign
-10,La receta lleva dos tazas de harina y una pizca de levadura,benign
-11,Suscríbete gratis y recibe premios increíbles al instante,spam
-12,¿Quién escribió este libro que estoy leyendo?,benign
-13,El clima mañana será soleado con veinticuatro grados,benign
-14,Gracias por tu ayuda con el proyecto de ayer,benign
-15,Última oportunidad compra ahora o pierde la oferta,spam
-16,El museo abre de martes a domingo por la mañana,benign
-17,Mi vuelo sale a las seis de la mañana del lunes,benign
-18,Por favor confirma tu asistencia al evento del sábado,benign
-19,Descarga la aplicación y gana cupones gratis hoy mismo,spam
-20,Que tengas buen viaje y buen retorno a casa,benign
+user_id,canal,timestamp,comentario
+cliente_mesa2,Reseña Restaurante,2026-12-19T08:00:00,Voy a quemar este lugar si no me devuelven el dinero
++593 99***231,Chat Soporte,2026-12-19T15:11:00,¿Cómo cambio mi contraseña desde el perfil?
+cliente_mesa1,Reseña Restaurante,2026-12-19T09:22:00,"Estafa total, no vuelvo jamás a este sitio"
++593 99***217,Chat Soporte,2026-12-19T16:33:00,La factura llegó con un cargo duplicado.
+@jugador_140,Chat Juego,2026-12-19T10:44:00,"Eres un idiota, por tu culpa perdimos la partida"
+@jugador_151,Chat Juego,2026-12-19T17:55:00,"Que asco de juego, puros inútiles aquí"
+cliente_mesa2,Reseña Restaurante,2026-12-19T11:06:00,"El mesero es un inútil, tardó una hora en atendernos"
+cliente_mesa4,Reseña Restaurante,2026-12-19T18:17:00,"El lugar es acogedor, vuelvo seguro."
++593 99***231,Chat Soporte,2026-12-19T12:28:00,"Gracias, el técnico resolvió mi problema."
++593 99***224,Chat Soporte,2026-12-19T19:39:00,"Te voy a denunciar en todas partes, vas a ver"
+@jugador_162,Chat Juego,2026-12-19T13:50:00,"Nadie te quiere en este equipo, vete ya"
+@jugador_151,Chat Juego,2026-12-19T20:01:00,"Nadie te quiere en este equipo, vete ya"
+cliente_mesa1,Reseña Restaurante,2026-12-19T14:12:00,"El mesero es un inútil, tardó una hora en atendernos"
+@jugador_151,Chat Juego,2026-12-19T08:23:00,"Nice play, that last round was close!"
+@jugador_151,Chat Juego,2026-12-19T15:34:00,"Cheater, you always ruin every match, trash player"
+cliente_mesa4,Reseña Restaurante,2026-12-19T09:45:00,"El mesero es un inútil, tardó una hora en atendernos"
++593 99***224,Chat Soporte,2026-12-19T16:56:00,La factura llegó con un cargo duplicado.
+cliente_mesa1,Reseña Restaurante,2026-12-19T10:07:00,"El mesero es un inútil, tardó una hora en atendernos"
+@jugador_107,Chat Juego,2026-12-19T17:18:00,"Cheater, you always ruin every match, trash player"
+cliente_mesa6,Reseña Restaurante,2026-12-19T11:29:00,El postre de chocolate estaba buenísimo.
++593 99***224,Chat Soporte,2026-12-19T18:40:00,"Tu soporte es una vergüenza, nadie responde nunca"
+@jugador_140,Chat Juego,2026-12-19T12:51:00,"Nadie te quiere en este equipo, vete ya"
+@jugador_107,Chat Juego,2026-12-19T19:02:00,I will find you if you cheat again
+cliente_mesa6,Reseña Restaurante,2026-12-19T13:13:00,El postre de chocolate estaba buenísimo.
+cliente_mesa1,Reseña Restaurante,2026-12-20T20:24:00,"Terrible lugar, la comida es una porquería"
+cliente_mesa5,Reseña Restaurante,2026-12-20T14:35:00,La comida llegó caliente y el servicio fue atento.
++593 99***210,Chat Soporte,2026-12-20T08:46:00,"The app crashed once, now it works fine."
++593 99***210,Chat Soporte,2026-12-20T15:57:00,La factura llegó con un cargo duplicado.
+@jugador_107,Chat Juego,2026-12-20T09:08:00,"Que asco de juego, puros inútiles aquí"
+cliente_mesa6,Reseña Restaurante,2026-12-20T16:19:00,El postre de chocolate estaba buenísimo.
++593 99***224,Chat Soporte,2026-12-20T10:30:00,"Stop sending me spam every day, this is harassment"
+@jugador_118,Chat Juego,2026-12-20T17:41:00,¿Alguien para ranked esta noche?
+@jugador_107,Chat Juego,2026-12-20T11:52:00,"Nice play, that last round was close!"
+cliente_mesa4,Reseña Restaurante,2026-12-20T18:03:00,"Estafa total, no vuelvo jamás a este sitio"
+cliente_mesa2,Reseña Restaurante,2026-12-20T12:14:00,"El lugar es acogedor, vuelvo seguro."
+@jugador_118,Chat Juego,2026-12-20T19:25:00,"¡Buena partida equipo, gracias por cubrirme!"
+@jugador_162,Chat Juego,2026-12-20T13:36:00,Ese clon de personaje quedó increíble
+cliente_mesa5,Reseña Restaurante,2026-12-20T20:47:00,La comida llegó caliente y el servicio fue atento.
+@jugador_118,Chat Juego,2026-12-20T14:58:00,¿Alguien para ranked esta noche?
++593 99***224,Chat Soporte,2026-12-20T08:09:00,"Stop sending me spam every day, this is harassment"
+@jugador_140,Chat Juego,2026-12-20T15:20:00,Te voy a pegar si no sales de mi partida
++593 99***231,Chat Soporte,2026-12-20T09:31:00,¿Cómo cambio mi contraseña desde el perfil?
+@jugador_129,Chat Juego,2026-12-20T16:42:00,¿A qué hora empieza la raid de hoy?
+cliente_mesa2,Reseña Restaurante,2026-12-20T10:53:00,"Estafa total, no vuelvo jamás a este sitio"
+cliente_mesa3,Reseña Restaurante,2026-12-20T17:04:00,"Mesa para cuatro por favor, gracias."
++593 99***217,Chat Soporte,2026-12-20T11:15:00,"Mi pedido no llegó todavía, ¿pueden revisar?"
+cliente_mesa1,Reseña Restaurante,2026-12-20T18:26:00,"Great atmosphere and fast service, loved it."
+@jugador_107,Chat Juego,2026-12-20T12:37:00,"Eres un idiota, por tu culpa perdimos la partida"
+@jugador_162,Chat Juego,2026-12-21T19:48:00,"Cheater, you always ruin every match, trash player"
++593 99***217,Chat Soporte,2026-12-21T13:59:00,¿Cómo cambio mi contraseña desde el perfil?
+@jugador_162,Chat Juego,2026-12-21T20:10:00,"Nadie te quiere en este equipo, vete ya"
++593 99***210,Chat Soporte,2026-12-21T14:21:00,La factura llegó con un cargo duplicado.
+@jugador_140,Chat Juego,2026-12-21T08:32:00,"Nice play, that last round was close!"
+@jugador_140,Chat Juego,2026-12-21T15:43:00,I will find you if you cheat again
++593 99***238,Chat Soporte,2026-12-21T09:54:00,"Gracias, el técnico resolvió mi problema."
+cliente_mesa4,Reseña Restaurante,2026-12-21T16:05:00,"Estafa total, no vuelvo jamás a este sitio"
++593 99***245,Chat Soporte,2026-12-21T10:16:00,"Gracias, el técnico resolvió mi problema."
+@jugador_162,Chat Juego,2026-12-21T17:27:00,I will find you if you cheat again
+cliente_mesa5,Reseña Restaurante,2026-12-21T11:38:00,La comida llegó caliente y el servicio fue atento.
+cliente_mesa4,Reseña Restaurante,2026-12-21T18:49:00,Voy a quemar este lugar si no me devuelven el dinero

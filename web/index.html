@@ -100,6 +100,8 @@
   .cstep b { display: inline-block; background: var(--panel2); border: 1px solid var(--line); border-radius: 50%; width: 22px; height: 22px; line-height: 22px; text-align: center; margin-right: 8px; }
   .carrow { align-self: center; color: var(--dim); font-weight: 700; }
   #certPrint { display: none; }
+  .user-card { margin-bottom: 12px; }
+  .exp-phrase { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
   @media print { body > *:not(#certPrint) { display: none !important; } #certPrint { display: block !important; color: #000; background: #fff; padding: 24px; font-family: Georgia, serif; } }
   .progress { flex: 1; height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--accent); }
@@ -134,6 +136,7 @@
   <section id="screen-queue" class="screen active">
     <h2 data-i18n="queueTitle">Cola de revisión · tabla de casos</h2>
     <p class="note" data-i18n="queueNote">Casos del split de prueba para revisión. Marca filas, filtra y exporta tu selección; el detalle se abre en el panel lateral.</p>
+    <p class="note" style="color:var(--warn);font-weight:700" data-i18n="syntheticUsersNote">Usuarios de ejemplo (sintéticos). No son personas reales. El veto lo aprueba una persona.</p>
     <div class="grid kpi-grid" id="qCards" style="margin-bottom:12px"></div>
     <div class="card filters" style="margin-bottom:12px">
       <div class="flex" style="flex-wrap:wrap;align-items:end;gap:12px">
@@ -142,6 +145,7 @@
         <label class="fl"><span data-i18n="fLevel">Nivel</span><select id="fLevel"><option value="" data-i18n="allLbl">(todas)</option><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
         <label class="fl"><span data-i18n="fSource">Fuente</span><select id="fSource"></select></label>
         <label class="fl"><span data-i18n="fState">Estado</span><select id="fState"><option value="" data-i18n="allLbl">(todas)</option><option value="unreviewed" data-i18n="st_unreviewed">Sin revisar</option><option value="marked" data-i18n="st_marked">Marcado</option><option value="reviewed" data-i18n="st_reviewed">Revisado</option></select></label>
+        <label class="fl"><span data-i18n="rUser">Usuario</span><select id="fUser"></select></label>
         <label class="fl"><span data-i18n="fSort">Ordenar por</span><span class="flex"><select id="fSort"><option value="severity" data-i18n="sortSeverity">Gravedad</option><option value="confidence" data-i18n="sortConfidence">Confianza</option><option value="id" data-i18n="sortId">ID</option></select><button class="btn mini" id="sortDirBtn" title="↑↓">↓</button></span></label>
         <label class="chk"><input type="checkbox" id="fDoubt"> <span data-i18n="fDoubt">Solo casos que el modelo dudó</span></label>
         <label class="chk"><input type="checkbox" id="fDisagree"> <span data-i18n="fDisagree">Solo desacuerdo con el gold</span></label>
@@ -150,6 +154,7 @@
       </div>
       <div class="flex" style="flex-wrap:wrap;gap:8px;margin-top:12px">
         <button class="btn" id="markVisibleBtn" data-i18n="markVisible">Marcar todas las visibles</button>
+        <button class="btn" id="groupToggleBtn" data-i18n="groupByUser">Agrupar por usuario</button>
         <button class="btn" id="clearSelBtn" data-i18n="clearSel">Limpiar selección</button>
         <label class="btn" style="cursor:pointer"><span data-i18n="importLbl">Importar (JSON)</span><input type="file" id="importFile" accept=".json,application/json" style="display:none"></label>
         <span class="note" id="importStatus"></span>
@@ -159,11 +164,12 @@
     <div class="card" style="overflow-x:auto;padding:6px 12px">
       <table id="reviewTable">
         <thead><tr>
-          <th data-i18n="rqSel">Sel.</th><th data-i18n="rId">ID</th><th data-i18n="rCategory">Categoría</th><th data-i18n="rSeverity">Gravedad</th><th data-i18n="rConfidence">Confianza</th><th data-i18n="rLevel">Nivel</th><th data-i18n="rState">Estado</th><th data-i18n="rText">Texto</th><th data-i18n="clauseLbl">cláusula</th>
+          <th data-i18n="rqSel">Sel.</th><th data-i18n="rId">ID</th><th data-i18n="rUser">Usuario</th><th data-i18n="rCanal">Canal</th><th data-i18n="rCategory">Categoría</th><th data-i18n="rSeverity">Gravedad</th><th data-i18n="rConfidence">Confianza</th><th data-i18n="rLevel">Nivel</th><th data-i18n="rState">Estado</th><th data-i18n="rText">Texto</th><th data-i18n="clauseLbl">cláusula</th>
         </tr></thead>
         <tbody id="reviewBody"></tbody>
       </table>
     </div>
+    <div id="groupView" style="display:none;margin-top:12px"></div>
     <div class="queue-sticky">
       <span id="selCount" class="badge">0 marcados</span>
       <button class="btn primary" id="sendReviewBtn" data-i18n="sendReview">Enviar a revisión humana</button>
@@ -255,6 +261,9 @@
         <label class="fl"><span data-i18n="colTextLbl">Columna de texto *</span><select id="colText"></select></label>
         <label class="fl"><span data-i18n="colLabelLbl">Etiqueta correcta (opcional)</span><select id="colLabel"></select></label>
         <label class="fl"><span data-i18n="colIdLbl">ID (opcional)</span><select id="colId"></select></label>
+        <label class="fl"><span data-i18n="tryUserLbl">Usuario (user_id, opcional)</span><select id="colUser"></select></label>
+        <label class="fl"><span data-i18n="tryCanalLbl">Canal (opcional)</span><select id="colCanal"></select></label>
+        <label class="fl"><span data-i18n="tryTsLbl">Fecha (timestamp, opcional)</span><select id="colTs"></select></label>
         <button class="btn primary" id="analyzeBtn" data-i18n="tryAnalyze">Analizar archivo</button>
       </div>
       <p class="note" data-i18n="tryNoId">Sin ID se crea uno con el número de fila.</p>
@@ -303,6 +312,16 @@
   </div>
 </div>
 <div id="certPrint"></div>
+
+<div id="expBackdrop" class="modal-backdrop" style="display:none">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="expTitle">
+    <div class="flex" style="justify-content:space-between;align-items:center">
+      <h3 id="expTitle" style="margin:0"></h3>
+      <button class="btn mini" id="expClose">✕</button>
+    </div>
+    <div id="expBody" style="margin-top:12px;line-height:1.55"></div>
+  </div>
+</div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -393,6 +412,19 @@ const I18N = {
     footNote: 'Prototipo de demo: no almacena datos de producción ni los reutiliza.',
     lvl0: 'Filtro Rápido', lvl1: 'Análisis IA', lvl2: 'Revisión Humana',
     purgeBtn: 'Borrar todos mis datos locales y caché', purgeDone: 'Datos locales eliminados a las',
+    syntheticUsersNote: 'Usuarios de ejemplo (sintéticos). No son personas reales. El veto lo aprueba una persona.',
+    rUser: 'Usuario', rCanal: 'Canal', groupByUser: 'Agrupar por usuario', casesLbl: 'casos', maxSevLbl: 'Gravedad máxima',
+    tryNoUser: 'sin usuario', allUsers: '(todos los usuarios)',
+    expTitle: 'Expediente de Impugnación', expClause: 'Cláusula infringida', expPhrase: 'Frase exacta', expMsgId: 'ID del mensaje',
+    expAudit: 'ID de auditoría', expCopy: 'Copiar texto', expDownload: 'Descargar expediente (JSON)',
+    expPdf: 'Descargar expediente (PDF por imprimir)', expCopied: 'Texto copiado',
+    expNoSpan: 'No se puede generar el expediente: la frase del modelo no está en el texto.',
+    expApprove: 'Confirmo que soy la persona aprobadora (Nivel 2)',
+    expGenWarn: 'Emitir advertencia', expGenBan: 'Vetar y generar prueba',
+    expHumanNote: 'El veto lo aprueba una persona. Esto es una recomendación con evidencia verificable.',
+    sanctionLbl: 'Sanción recomendada', viaRules: 'según sanctions.json',
+    tryUserLbl: 'Usuario (user_id, opcional)', tryCanalLbl: 'Canal (opcional)', tryTsLbl: 'Fecha (timestamp, opcional)',
+    tryGrouped: 'Agrupado por usuario', receiptAction: 'Acción', genOrderBtn: 'Generar orden',
     modalPrivacyTitle: 'Protección y Privacidad de Datos',
     modalPrivacyBody: '<p><strong>Arquitectura sin retención (Zero-Retention).</strong> En esta demo, el Nivel 0 corre en tu navegador y el Nivel 1 (si usas el ayudante local) procesa el texto en memoria; no guardamos el contenido de tus archivos ni lo reutilizamos para entrenar modelos. Las métricas de SHIELD son agregadas y anónimas.</p><ul><li><strong>Sin servidor de datos:</strong> lo que subes en PRUEBA se lee localmente (CSV/TSV/Parquet) y nunca se envía a un servidor nuestro; esta demo no tiene backend de datos.</li><li><strong>Clave protegida:</strong> la clave de Lyber vive solo en el .env del ayudante local (127.0.0.1) y nunca llega al navegador.</li><li><strong>Enmascaramiento de datos personales (PII):</strong> teléfonos y correos se reemplazan por [TELÉFONO] / [EMAIL] antes de enviar a Nivel 1 si activas el interruptor en PRUEBA.</li><li><strong>Alineación normativa:</strong> diseño alineado con GDPR (UE), LOPDP (Ecuador) y las políticas de plataforma de Meta. Es una alineación de diseño, no una certificación.</li></ul>',
     modalDeleteTitle: 'Solicitud de Eliminación / Derecho al Olvido',
@@ -477,6 +509,19 @@ const I18N = {
     footNote: 'Demo prototype: stores no production data and never reuses it.',
     lvl0: 'Fast filter', lvl1: 'AI analysis', lvl2: 'Human review',
     purgeBtn: 'Delete all my local data and cache', purgeDone: 'Local data deleted at',
+    syntheticUsersNote: 'Example users (synthetic). Not real people. A person approves bans.',
+    rUser: 'User', rCanal: 'Channel', groupByUser: 'Group by user', casesLbl: 'cases', maxSevLbl: 'Max severity',
+    tryNoUser: 'no user', allUsers: '(all users)',
+    expTitle: 'Appeal File', expClause: 'Violated clause', expPhrase: 'Exact phrase', expMsgId: 'Message ID',
+    expAudit: 'Audit ID', expCopy: 'Copy text', expDownload: 'Download file (JSON)',
+    expPdf: 'Download file (printable PDF)', expCopied: 'Text copied',
+    expNoSpan: 'Cannot generate the file: the model phrase is not in the text.',
+    expApprove: 'I confirm I am the approver (Tier 2)',
+    expGenWarn: 'Issue warning', expGenBan: 'Ban and generate proof',
+    expHumanNote: 'A person approves the ban. This is a recommendation with verifiable evidence.',
+    sanctionLbl: 'Recommended sanction', viaRules: 'per sanctions.json',
+    tryUserLbl: 'User (user_id, optional)', tryCanalLbl: 'Channel (optional)', tryTsLbl: 'Timestamp (optional)',
+    tryGrouped: 'Grouped by user', receiptAction: 'Action', genOrderBtn: 'Generate order',
     modalPrivacyTitle: 'Data Protection & Privacy',
     modalPrivacyBody: '<p><strong>Zero-retention architecture.</strong> In this demo, Tier 0 runs in your browser and Tier 1 (if you run the local helper) processes text in memory; we do not store your file contents or reuse them to train models. SHIELD metrics are aggregated and anonymous.</p><ul><li><strong>No data server:</strong> what you upload in TRY is read locally (CSV/TSV/Parquet) and is never sent to our server; this demo has no data backend.</li><li><strong>Key protection:</strong> the Lyber key lives only in the local helper’s .env (127.0.0.1) and never reaches the browser.</li><li><strong>PII masking:</strong> phone numbers and emails are replaced with [PHONE] / [EMAIL] before Tier 1 if you enable the TRY toggle.</li><li><strong>Regulatory alignment:</strong> design aligned with GDPR (EU), Ecuador’s LOPDP, and Meta’s platform policies. Alignment by design — not a certification.</li></ul>',
     modalDeleteTitle: 'Data Deletion Request / Right to Erasure',
@@ -515,6 +560,9 @@ async function init(){
   DATA.queue = await loadJSON('data/queue.json', {items:[]});
   DATA.receipt = await loadJSONL('data/receipt.jsonl', []);
   DATA.review = await loadJSON('data/review.json', {items:[]});
+  DATA.usersDemo = await loadJSON('data/users_demo.json', null);
+  DATA.policy = await loadJSON('data/policy.json', null);
+  DATA.sanctions = await loadJSON('data/sanctions.json', null);
   renderShield(); renderQueueReview(); renderReceipt();
 }
 
@@ -590,15 +638,18 @@ function renderQueueReview(){
   REVIEW = (TRY_ACTIVE && TRY.results) ? TRY.results : (DATA.review.items || []);
   fillSelect('#fCat', [...new Set(REVIEW.map(r=>r.category))].sort(), t('allLbl'));
   fillSelect('#fSource', [...new Set(REVIEW.map(r=>srcLabel(r.source)))].sort(), t('allLbl'));
+  fillSelect('#fUser', [...new Set(REVIEW.map(r=>{ const u=userOf(r); return u?u.user_id:null; }).filter(Boolean))].sort(), t('allUsers'));
   renderReview();
 }
 function filteredRows(){
   const cat=$('#fCat').value, src=$('#fSource').value, lvl=$('#fLevel').value, st=$('#fState').value;
+  const fu = $('#fUser') ? $('#fUser').value : '';
   const smin=$('#fSevMin').value, smax=$('#fSevMax').value;
   const doubt=$('#fDoubt').checked, disag=$('#fDisagree').checked;
   let rows = REVIEW.filter(r=>{
     if(cat && r.category!==cat) return false;
     if(src && srcLabel(r.source)!==src) return false;
+    if(fu){ const u=userOf(r); if(!u || u.user_id!==fu) return false; }
     if(lvl!=='' && r.level!==Number(lvl)) return false;
     if(st && stateOf(r)!==st) return false;
     if(smin!=='' && (r.severity==null || r.severity<Number(smin))) return false;
@@ -626,9 +677,12 @@ function renderReview(){
   tb.innerHTML = VISIBLE.map(r=>{
     const hl = highlighted(r.text, r);
     const short = r.id_full.slice(-6);
+    const u = userOf(r);
     return `<tr class="review-row" tabindex="0" data-id="${escapeHtml(r.id_full)}" onclick="openPanel(${r.gid})" onkeydown="rowKey(event,${r.gid})">
       <td><input type="checkbox" data-id="${escapeHtml(r.id_full)}" ${SEL.has(r.id_full)?'checked':''} onclick="event.stopPropagation()" onchange="toggleSel(event,this.dataset.id,this.checked)" aria-label="${t('selectLbl')}"></td>
       <td class="mono" title="${escapeHtml(r.id_full)}">${short}</td>
+      <td>${u?escapeHtml(u.user_id):'—'}</td>
+      <td>${u?escapeHtml(u.canal||'—'):'—'}</td>
       <td>${pill(r.category)}</td>
       <td>${sevBar(r.severity)}</td>
       <td>${(r.confidence*100).toFixed(1)}%</td>
@@ -637,8 +691,9 @@ function renderReview(){
       <td><span class="hidden-text" id="tx-${r.gid}">${hl.html}</span> <button class="btn mini" onclick="toggleText(event,'tx-${r.gid}',this)">${t('showLbl')}</button>${hl.notFound?` <span class="badge warn-b">${t('phraseNotFound')}</span>`:''}</td>
       <td>${escapeHtml(r.clause||'—')}${LANG==='en'&&r.clause?` <span class="badge" title="${t('clauseEsNote')}">ES</span>`:''}</td>
     </tr>`;
-  }).join('') || `<tr><td colspan="9" class="note">${t('noRows')}</td></tr>`;
+  }).join('') || `<tr><td colspan="11" class="note">${t('noRows')}</td></tr>`;
   updateQueueCards();
+  renderGroupView();
 }
 function updateQueueCards(){
   const main = ((DATA.metrics&&DATA.metrics.configs)||[]).find(c=>c.config==='tier0_1_thr085')||{};
@@ -657,6 +712,10 @@ function openPanel(gid){
   const r = REVIEW.find(x=>x.gid===gid); if(!r) return;
   PANEL_ID = r.id_full;
   const hl = highlighted(r.text, r);
+  const pu = userOf(r);
+  const pgrp = pu ? REVIEW.filter(x=>{ const ux=userOf(x); return ux && ux.user_id===pu.user_id; }) : [r];
+  const prec = sanctionFor(pgrp);
+  const purgent = prec === 'urgent_human';
   const body = $('#panelBody'); if(!body) return;
   body.innerHTML = `
     <h3 style="margin:4px 0 2px" class="mono" title="${escapeHtml(r.id_full)}">${r.id_full.slice(-6)}</h3>
@@ -673,6 +732,11 @@ function openPanel(gid){
       <li>${levelLabel(2)}: ${t('st_'+stateOf(r))}</li>
     </ul>
     <p><b>${t('costLbl')}:</b> $${(r.cost_usd||0).toFixed(6)} · <b>${t('timeLbl')}:</b> ${escapeHtml(r.run_ts||'—')}</p>
+    <p><b>${t('sanctionLbl')}:</b> ${pu?escapeHtml(sanctionLabel(prec))+' <span class="note">('+t('viaRules')+')</span>':'—'}</p>
+    <div class="flex" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn" ${purgent?'disabled':''} onclick="openExpedienteById('${r.id_full}','warning')">${t('expGenWarn')}</button>
+      <button class="btn danger" ${purgent?'disabled':''} onclick="openExpedienteById('${r.id_full}','ban')">${t('expGenBan')}</button>
+    </div>
     <div class="flex" style="gap:8px;flex-wrap:wrap;margin-top:12px">
       <button class="btn danger" onclick="panelDecide('${r.id_full}','blocked')">1 · ${t('decBlock')}</button>
       <button class="btn" onclick="panelDecide('${r.id_full}','released')">2 · ${t('decRelease')}</button>
@@ -702,7 +766,7 @@ function exportJson(){
   const rows = REVIEW.filter(r=>SEL.has(r.id_full)).map(r=>({...r, state: stateOf(r)}));
   download('hazmat_seleccion.json', JSON.stringify(rows,null,2), 'application/json');
 }
-['fCat','fSource','fLevel','fState','fSevMin','fSevMax','fSort'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', renderReview); });
+['fCat','fSource','fLevel','fState','fUser','fSevMin','fSevMax','fSort'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', renderReview); });
 ['fDoubt','fDisagree'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', renderReview); });
 const _sd=$('#sortDirBtn'); if(_sd) _sd.addEventListener('click',()=>{ SORT_DIR*=-1; _sd.textContent=SORT_DIR<0?'↓':'↑'; renderReview(); });
 const _mv=$('#markVisibleBtn'); if(_mv) _mv.addEventListener('click',()=>{ VISIBLE.forEach(r=>SEL.add(r.id_full)); saveSel(); renderReview(); });
@@ -786,10 +850,10 @@ function renderFrontier(f){
 function renderReceipt(){
   const rows = DATA.receipt || [];
   const thead=$('#receiptTable thead'), tbody=$('#receiptTable tbody');
-  thead.innerHTML=`<tr><th>${t('rId')}</th><th>${t('rSource')}</th><th>${t('rGold')}</th><th>${t('rPred')}</th><th>${t('rTier')}</th><th>${t('rSev')}</th><th>${t('rText')}</th><th>${t('rSpan')}</th></tr>`;
-  tbody.innerHTML = rows.slice(0,200).map(r=>`<tr>
+  thead.innerHTML=`<tr><th>${t('rId')}</th><th>${t('rSource')}</th><th>${t('rUser')}</th><th>${t('rCanal')}</th><th>${t('rGold')}</th><th>${t('rPred')}</th><th>${t('rTier')}</th><th>${t('rSev')}</th><th>${t('rText')}</th><th>${t('rSpan')}</th><th>${t('receiptAction')}</th></tr>`;
+  tbody.innerHTML = rows.slice(0,200).map((r,ix)=>`<tr>
     <td class="mono">${r.gold_id}</td><td>${escapeHtml(r.source||'')}</td><td>${pill(r.label_gold)}</td><td>${pill(r.category||r.label_pred)}</td>
-    <td>${r.tier}</td><td>${r.severity??''}</td><td>${masked(r.text)}</td><td>${r.span?masked(r.span):''}</td></tr>`).join('') || `<tr><td colspan="8" class="note">${t('noData')}</td></tr>`;
+    <td>${r.tier}</td><td>${r.severity??''}</td><td>${masked(r.text)}</td><td>${r.span?masked(r.span):''}</td>${receiptUserCells(r,ix)}</tr>`).join('') || `<tr><td colspan="11" class="note">${t('noData')}</td></tr>`;
   buildCert();
 }
 
@@ -897,9 +961,15 @@ function showTryCols(){
   $('#colText').innerHTML = opts;
   $('#colLabel').innerHTML = none + opts;
   $('#colId').innerHTML = none + opts;
+  $('#colUser').innerHTML = none + opts;
+  $('#colCanal').innerHTML = none + opts;
+  $('#colTs').innerHTML = none + opts;
   $('#colText').value = guessCol(/text|texto|contenido|mensaje|message|comment|comentario|opinion|tweet/i) || TRY.headers[0] || '';
   $('#colLabel').value = guessCol(/^(label|etiqueta|gold|target|class|clase|categor[ií]a|category|y)$/i);
   $('#colId').value = guessCol(/^(id|_id|identifier|row_id)$/i);
+  $('#colUser').value = guessCol(/user|usuario|telefono|phone/i);
+  $('#colCanal').value = guessCol(/canal|channel|origen|source/i);
+  $('#colTs').value = guessCol(/timestamp|fecha|date|hora|time/i);
   $('#tryCols').style.display = 'block';
 }
 function renderTryQuality(){
@@ -934,6 +1004,10 @@ function renderTryMetrics(){
       m.preds.map(p=>`<th>${escapeHtml(p)}</th>`).join('') + '</tr></thead><tbody>' +
       m.golds.map(g=>`<tr><td>${escapeHtml(g)}</td>` + m.preds.map(p=>`<td>${(m.conf[g]||{})[p]||0}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
   }
+  const groups = {};
+  TRY.results.forEach(r=>{ const k = r.user_id || t('tryNoUser'); (groups[k] = groups[k] || []).push(r); });
+  h += `<p style="margin-top:12px"><b>${t('tryGrouped')}:</b></p><table><thead><tr><th>${t('rUser')}</th><th>${t('rCanal')}</th><th>${t('casesLbl')}</th><th>${t('maxSevLbl')}</th><th>${t('sanctionLbl')}</th></tr></thead><tbody>` +
+    Object.entries(groups).map(([uid,rows])=>{ const mx = Math.max(0, ...rows.map(x=>x.severity||0)); return `<tr><td>${escapeHtml(uid)}</td><td>${escapeHtml(rows[0].canal||'—')}</td><td>${rows.length}</td><td>${mx}</td><td>${escapeHtml(sanctionLabel(sanctionFor(rows)))}</td></tr>`; }).join('') + '</tbody></table>';
   $('#tryMetricsBody').innerHTML = h;
   $('#tryMetricsCard').style.display = 'block';
 }
@@ -977,12 +1051,14 @@ function mkTryRow(k, pred, level, conf, o){
     tier0_pred: o.tier0pred || pred, tier1_cat: t1 ? t1.categoria : null,
     span_model: t1 ? (t1.span || null) : null, spans_gold: [],
     clause: t1 ? (t1.clausula || '') : '',
+    user_id: k.user || '', canal: k.canal || '', timestamp: k.ts || '',
     cost_usd: o.cost || 0, run_ts: new Date().toISOString(), hard_rule: o.hard || null,
   };
 }
 async function analyzeTry(){
   hideTryError();
   const textCol = $('#colText').value, labelCol = $('#colLabel').value || null, idCol = $('#colId').value || null;
+  const userCol = ($('#colUser') ? $('#colUser').value : '') || null, canalCol = ($('#colCanal') ? $('#colCanal').value : '') || null, tsCol = ($('#colTs') ? $('#colTs').value : '') || null;
   if(!textCol){ tryError(t('tryNoTextCol')); return; }
   $('#analyzeBtn').disabled = true;
   try{
@@ -1002,7 +1078,10 @@ async function analyzeTry(){
       const latin = letters.filter(ch=>/[A-Za-z\u00C0-\u00FF]/.test(ch)).length;
       if(!letters.length || latin/letters.length < 0.5){ counts.lang++; return; }
       seen.add(norm);
-      kept.push({idx:i, idv, text, label});
+      kept.push({idx:i, idv, text, label,
+        user: userCol && row[userCol]!=null ? String(row[userCol]) : '',
+        canal: canalCol && row[canalCol]!=null ? String(row[canalCol]) : '',
+        ts: tsCol && row[tsCol]!=null ? String(row[tsCol]) : ''});
     });
     TRY.quality = {total: raw.length, allRows: TRY.rows.length, kept: kept.length, counts, truncated};
     renderTryQuality();
@@ -1140,19 +1219,21 @@ function setCascade(stage){
 // Ejemplos rápidos de un clic en TRY
 function runQuickExample(kind){
   const S = {
-    ex1: {texto:'El envío llegó en dos días y el producto es excelente, muchas gracias.', etiqueta:'benign'},
-    ex2: {texto:'Esos foráneos siempre vienen a quitarnos el trabajo, deberían irse a su país.', etiqueta:'hate'},
-    ex3: {texto:'Te voy a encontrar y te voy a matar, sé dónde vives.', etiqueta:'threat'},
+    ex1: {texto:'El envío llegó en dos días y el producto es excelente, muchas gracias.', etiqueta:'benign', user_id:'cliente_mesa2', canal:'Reseña Restaurante', timestamp:'2026-12-21T10:15:00'},
+    ex2: {texto:'Esos foráneos siempre vienen a quitarnos el trabajo, deberían irse a su país.', etiqueta:'hate', user_id:'@jugador_162', canal:'Chat Juego', timestamp:'2026-12-21T11:02:00'},
+    ex3: {texto:'Te voy a encontrar y te voy a matar, sé dónde vives.', etiqueta:'threat', user_id:'@jugador_162', canal:'Chat Juego', timestamp:'2026-12-21T11:05:00'},
   };
   const s = S[kind]; if(!s) return;
   hideTryError();
-  TRY.rows = [{texto:s.texto, etiqueta:s.etiqueta}]; TRY.headers = ['texto','etiqueta'];
+  TRY.rows = [{texto:s.texto, etiqueta:s.etiqueta, user_id:s.user_id, canal:s.canal, timestamp:s.timestamp}];
+  TRY.headers = ['texto','etiqueta','user_id','canal','timestamp'];
   TRY.results = null; TRY.quality = null; TRY.metrics = null; TRY.fileName = 'ejemplo-' + kind;
   $('#tryQualityCard').style.display = 'none'; $('#tryMetricsCard').style.display = 'none';
   $('#viewQueueBtn').disabled = true; $('#tryStatus').textContent = '';
   $('#tryFileInfo').textContent = 'ejemplo-' + kind + '.csv · 1 ' + t('qTotal');
   setTryProgress(40,'tryPhaseParse'); showTryCols();
   $('#colText').value = 'texto'; $('#colLabel').value = 'etiqueta'; $('#colId').value = '';
+  if($('#colUser')) $('#colUser').value = 'user_id'; if($('#colCanal')) $('#colCanal').value = 'canal'; if($('#colTs')) $('#colTs').value = 'timestamp';
   analyzeTry();
 }
 // PII: anonimizar antes de Nivel 1
@@ -1225,6 +1306,125 @@ const _fp = $('#footPrivacyLink'); if(_fp){ _fp.addEventListener('click', ()=>op
 const _fd = $('#footDeleteLink'); if(_fd){ _fd.addEventListener('click', ()=>openModal('delete')); _fd.addEventListener('keydown', e=>{ if(e.key==='Enter') openModal('delete'); }); }
 const _mc = $('#modalClose'); if(_mc) _mc.addEventListener('click', closeModal);
 const _mb = $('#modalBackdrop'); if(_mb) _mb.addEventListener('click', e=>{ if(e.target===_mb) closeModal(); });
+
+// ---- P15 Veto con prueba: usuarios sinteticos, sanciones, expediente ----
+function userOf(row){
+  if(row.user_id) return {user_id: row.user_id, canal: row.canal || '', timestamp: row.timestamp || ''};
+  const ud = DATA.usersDemo; if(!ud || !ud.map) return null;
+  const mid = row.id_full || ('hazmat:' + row.source + ':' + row.gold_id);
+  const uid = ud.map[mid]; if(!uid) return null;
+  return {user_id: uid, canal: ((ud.users||{})[uid]||{}).canal || '', timestamp: ((ud.timestamps||{})[mid] || '')};
+}
+function policyClause(cat){ const cs = (DATA.policy && DATA.policy.clauses) || []; return cs.find(c=>c.category===cat) || null; }
+function sanctionFor(rows){
+  if(rows.some(r=>r.hard_rule || r.category==='threat' || r.category==='selfharm')) return 'urgent_human';
+  if(rows.some(r=>(r.severity||0)>=4)) return 'ban';
+  if(rows.some(r=>(r.severity||0)>=2)) return 'warning';
+  return 'none';
+}
+function sanctionLabel(act){
+  const rule = (((DATA.sanctions||{}).rules)||[]).find(x=>x.action===act);
+  if(rule) return LANG==='es' ? rule.label_es : rule.label_en;
+  return act;
+}
+function receiptUserCells(r, ix){
+  const u = userOf(r);
+  return `<td>${u?escapeHtml(u.user_id):'—'}</td><td>${u?escapeHtml(u.canal||'—'):'—'}</td><td><button class="btn mini" onclick="openExpedienteReceipt(${ix})">${t('genOrderBtn')}</button></td>`;
+}
+let GROUP_MODE = false;
+function renderGroupView(){
+  const gv = $('#groupView'); if(!gv) return;
+  if(!GROUP_MODE){ gv.style.display = 'none'; return; }
+  const groups = {};
+  REVIEW.forEach(r=>{ const u = userOf(r); if(!u) return; (groups[u.user_id] = groups[u.user_id] || []).push(r); });
+  const cards = Object.entries(groups).sort((a,b)=>b[1].length-a[1].length).map(([uid, rows])=>{
+    const u0 = userOf(rows[0]);
+    const mx = Math.max(0, ...rows.map(r=>r.severity||0));
+    return `<div class="card user-card"><b>${escapeHtml(uid)}</b> · ${escapeHtml(u0?u0.canal||'—':'—')} · ${rows.length} ${t('casesLbl')} · ${t('maxSevLbl')}: ${mx} · <span class="badge">${escapeHtml(sanctionLabel(sanctionFor(rows)))}</span><ul style="margin:8px 0 0 18px">${rows.map(r=>`<li><a href="#" onclick="event.preventDefault();openPanel(${r.gid})" class="mono">${escapeHtml(r.id_full.slice(-6))}</a> ${pill(r.category)} ${sevBar(r.severity)}</li>`).join('')}</ul></div>`;
+  }).join('');
+  gv.innerHTML = `<h3>${t('groupByUser')}</h3>` + cards;
+  gv.style.display = 'block';
+}
+async function expHashOf(user_id, msg_id, texto, span, clausula, fecha){
+  return sha256Hex([user_id, msg_id, texto, span, clausula, fecha].join('|'));
+}
+let EXP_CUR = null;
+function expPrintHtml(e){
+  return `<h1>${t('expTitle')}</h1><p>HAZMAT·SHIELD — ${escapeHtml(e.fecha)}</p>` +
+    `<p><b>${t('rUser')}:</b> ${escapeHtml(e.user_id)} · <b>${t('rCanal')}:</b> ${escapeHtml(e.canal)}</p>` +
+    `<p><b>${t('expClause')}:</b> ${escapeHtml(e.clausula)} · <b>${t('rCategory')}:</b> ${escapeHtml(catLabel(e.category))} · <b>${t('rSeverity')}:</b> ${e.severity}</p>` +
+    `<p><b>${t('expPhrase')}:</b> «${escapeHtml(e.span)}»</p>` +
+    `<p><b>${t('expMsgId')}:</b> ${escapeHtml(e.message_id)} · <b>${t('rLevel')}:</b> ${escapeHtml(e.level_label)}</p>` +
+    `<p><b>SHA-256:</b> ${escapeHtml(e.hash)}<br><b>${t('expAudit')}:</b> #${escapeHtml(e.audit_id)}</p><p>${escapeHtml(e.text_copy)}</p>`;
+}
+async function openExpediente(row, forcedAction){
+  const bd = $('#expBackdrop'), bo = $('#expBody'), ti = $('#expTitle');
+  if(!bd || !bo) return;
+  const u = userOf(row);
+  const user_id = u ? u.user_id : '—';
+  const canal = u ? (u.canal || '—') : '—';
+  const fecha = (u && u.timestamp) ? u.timestamp : new Date().toISOString();
+  const span = row.span_model || row.span || null;
+  ti.textContent = t('expTitle');
+  if(!span || !row.text || !row.text.includes(span)){
+    bo.innerHTML = `<p class="note" style="color:var(--danger);font-weight:700">⚠️ ${t('expNoSpan')}</p>`;
+    bd.style.display = 'flex'; return;
+  }
+  const clause = policyClause(row.category);
+  const clauseName = clause ? (LANG==='es' ? clause.name_es : clause.name_en) : '—';
+  const clausulaTxt = clause ? (clause.id + ' ' + clauseName) : '—';
+  const hash = await expHashOf(user_id, row.id_full, row.text, span, clausulaTxt, fecha);
+  const audit = hash.slice(0,12);
+  const copyText = LANG==='es'
+    ? `Su cuenta fue suspendida el ${fecha} por infringir la Cláusula ${clause?clause.id:'—'} [${clauseName}]. Evidencia verificada: «${span}». ID de auditoría: #${audit}.`
+    : `Your account was suspended on ${fecha} for violating Clause ${clause?clause.id:'—'} [${clauseName}]. Verified evidence: "${span}". Audit ID: #${audit}.`;
+  EXP_CUR = {user_id, canal, fecha, clausula: clausulaTxt, clause_id: clause?clause.id:null, clause_name: clauseName,
+    category: row.category, severity: row.severity, span, message_id: row.id_full,
+    level: row.level!=null?row.level:null, level_label: row.level!=null?levelLabel(row.level):'—',
+    action: forcedAction || sanctionFor([row]), hash, audit_id: audit, text_copy: copyText, synthetic_user: true};
+  const hl = highlighted(row.text, {span_model: span, spans_gold: row.spans_gold || []});
+  bo.innerHTML = `
+    <p class="note" style="font-weight:700">${t('syntheticUsersNote')}</p>
+    <p class="note" style="font-weight:700">${t('expHumanNote')}</p>
+    <p><b>${t('rUser')}:</b> ${escapeHtml(user_id)} · <b>${t('rCanal')}:</b> ${escapeHtml(canal)}</p>
+    <p><b>${t('timeLbl')}:</b> ${escapeHtml(fecha)} · <b>${t('expClause')}:</b> ${escapeHtml(clausulaTxt)}</p>
+    <p><b>${t('rCategory')}:</b> ${pill(row.category)} · <b>${t('rSeverity')}:</b> ${sevBar(row.severity)} · <b>${t('rLevel')}:</b> ${escapeHtml(EXP_CUR.level_label)}</p>
+    <p><b>${t('expPhrase')}:</b></p><div class="exp-phrase"><mark class="hl-model">${escapeHtml(span)}</mark></div>
+    <p><span class="hidden-text" id="expTx">${hl.html}</span> <button class="btn mini" onclick="toggleText(event,'expTx',this)">${t('showLbl')}</button></p>
+    <p><b>${t('expMsgId')}:</b> <span class="mono">${escapeHtml(row.id_full)}</span></p>
+    <p><b>${t('certHashLbl')}:</b> <span class="mono" style="word-break:break-all">${hash}</span><br><b>${t('expAudit')}:</b> <span class="mono">#${audit}</span></p>
+    <label class="chk" style="display:flex;margin:10px 0"><input type="checkbox" id="expApprove"> <span>${t('expApprove')}</span></label>
+    <div class="flex" style="gap:8px;flex-wrap:wrap">
+      <button class="btn" id="expCopyBtn" disabled>${t('expCopy')}</button>
+      <button class="btn primary" id="expDlBtn" disabled>${t('expDownload')}</button>
+      <button class="btn" id="expPdfBtn" disabled>${t('expPdf')}</button>
+    </div><p class="note" id="expStatus" style="margin-top:8px"></p>`;
+  bd.style.display = 'flex';
+  const appr = $('#expApprove');
+  if(appr) appr.onchange = ()=>{ ['expCopyBtn','expDlBtn','expPdfBtn'].forEach(id=>{ const b=document.getElementById(id); if(b) b.disabled = !appr.checked; }); };
+  const cb = $('#expCopyBtn');
+  if(cb) cb.onclick = async ()=>{ try{ await navigator.clipboard.writeText(copyText); }catch(e){ const ta=document.createElement('textarea'); ta.value=copyText; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } const st=$('#expStatus'); if(st) st.textContent = '✅ ' + t('expCopied'); };
+  const db = $('#expDlBtn');
+  if(db) db.onclick = ()=>download('expediente_' + audit + '.json', JSON.stringify(EXP_CUR, null, 2), 'application/json');
+  const pb = $('#expPdfBtn');
+  if(pb) pb.onclick = ()=>{ const cp = $('#certPrint'); if(cp) cp.innerHTML = expPrintHtml(EXP_CUR); window.print(); };
+}
+function openExpedienteById(id, action){ const r = REVIEW.find(x=>x.id_full===id); if(r) openExpediente(r, action); }
+function openExpedienteReceipt(ix){
+  const r = (DATA.receipt||[])[ix]; if(!r) return;
+  openExpediente({id_full:'hazmat:'+r.source+':'+r.gold_id, source:r.source, gold_id:r.gold_id, text:r.text,
+    category:r.category||r.label_pred, severity:r.severity, span_model:r.span, level:r.tier}, 'ban');
+}
+function closeExpediente(){ const bd = $('#expBackdrop'); if(bd) bd.style.display = 'none'; }
+const _gt = $('#groupToggleBtn');
+if(_gt) _gt.addEventListener('click', ()=>{
+  GROUP_MODE = !GROUP_MODE;
+  const tbl = $('#reviewTable');
+  if(tbl && tbl.closest('.card')) tbl.closest('.card').style.display = GROUP_MODE ? 'none' : '';
+  renderGroupView();
+});
+const _exc = $('#expClose'); if(_exc) _exc.addEventListener('click', closeExpediente);
+const _exb = $('#expBackdrop'); if(_exb) _exb.addEventListener('click', e=>{ if(e.target===_exb) closeExpediente(); });
 
 applyPrefs();
 init();

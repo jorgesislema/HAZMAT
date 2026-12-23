@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "note_es": "Cláusulas fijas por categoría. La IA NO inventa cláusulas: el expediente cita esta tabla.",
+  "note_en": "Fixed clauses by category. The AI does NOT invent clauses: the file cites this table.",
+  "clauses": [
+    {"id": "4.1", "category": "spam", "name_es": "Spam", "name_en": "Spam",
+     "text_es": "Envío masivo de publicidad no solicitada, engaño o estafa.",
+     "text_en": "Mass unsolicited advertising, deception or fraud."},
+    {"id": "4.2", "category": "threat", "name_es": "Amenazas", "name_en": "Threats",
+     "text_es": "Amenaza creíble de daño físico o intimidación grave.",
+     "text_en": "Credible threat of physical harm or serious intimidation."},
+    {"id": "4.3", "category": "hate", "name_es": "Odio", "name_en": "Hate",
+     "text_es": "Discurso de odio contra personas por su identidad.",
+     "text_en": "Hate speech against people based on their identity."},
+    {"id": "4.4", "category": "sexual", "name_es": "Contenido sexual", "name_en": "Sexual content",
+     "text_es": "Contenido sexual explícito o no consentido.",
+     "text_en": "Explicit or non-consensual sexual content."},
+    {"id": "4.5", "category": "toxic", "name_es": "Toxicidad", "name_en": "Toxicity",
+     "text_es": "Acoso, hostilidad o agresión hacia otras personas.",
+     "text_en": "Harassment, hostility or aggression toward other people."}
+  ]
+}
