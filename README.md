@@ -67,6 +67,14 @@ The three screens:
 - **RECEIPT** — one row per decision with the predicted label, tier, severity, span, and the model's
   justifying clause. Toxic text is masked.
 
+Screenshots of the three screens (captured with headless Chrome + Playwright):
+
+| QUEUE | SHIELD | RECEIPT |
+|---|---|---|
+| ![QUEUE](demo/screens/queue.png) | ![SHIELD](demo/screens/shield.png) | ![RECEIPT](demo/screens/receipt.png) |
+
+The label taxonomy, crosswalk, severity scale, and quality gates are documented in [`codebook.md`](codebook.md).
+
 ---
 
 ## Taxonomy and crosswalk
@@ -129,8 +137,10 @@ between train and test. Every file's SHA-256 is recorded in `data/datacard.json`
 
 ```
 web/            static demo (index.html + web/data/*.json baked by P11)
-data/           gold.db, results.db, datacard.json  (gitignored)
+demo/           demo screenshots (QUEUE / SHIELD / RECEIPT)
+codebook.md     label taxonomy, crosswalk, severity scale, quality gates
 prereg.yaml     pre-registration of the pipeline
+data/           gold.db, results.db, datacard.json  (gitignored)
 PROMPTS.md      the hackathon brief (gitignored)
 ```
 
