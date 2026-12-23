@@ -19,6 +19,16 @@
   .tab { background: transparent; color: var(--dim); border: 1px solid transparent; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; }
   .tab.active { background: var(--panel2); color: var(--txt); border-color: var(--line); }
   .tab:hover { color: var(--txt); }
+  .prefs { display: flex; gap: 6px; margin-left: 16px; }
+  .pref-btn { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; min-width: 44px; }
+  .pref-btn:hover { border-color: var(--accent); }
+  :root[data-theme="light"] {
+    --bg: #f6f8fa; --panel: #ffffff; --panel2: #eef2f7; --line: #d5dde8;
+    --txt: #0f172a; --dim: #5b6b7f; --accent: #0284c7; --good: #059669;
+    --warn: #d97706; --bad: #dc2626; --danger: #b91c1c; --purple: #7c3aed;
+  }
+  :root[data-theme="light"] .warning { background: #fef3c7; border-bottom-color: #f59e0b; color: #92400e; }
+  :root[data-theme="light"] .warning b { color: #b45309; }
   .warning { background: #2a1608; border-bottom: 1px solid #6b3410; color: #fdba74; padding: 8px 24px; font-size: 13px; text-align: center; }
   .warning b { color: #fbbf24; }
   main { max-width: 1280px; margin: 0 auto; padding: 24px; }
@@ -69,36 +79,40 @@
 <body>
 <div class="topbar">
   <div class="brand">HAZMAT<span>·SHIELD</span></div>
+  <div class="prefs">
+    <button id="langBtn" class="pref-btn" title="Language / Idioma">EN</button>
+    <button id="themeBtn" class="pref-btn" title="Theme / Tema">☀️</button>
+  </div>
   <div class="tabs">
     <button class="tab active" data-screen="queue">QUEUE</button>
     <button class="tab" data-screen="shield">SHIELD</button>
     <button class="tab" data-screen="receipt">RECEIPT</button>
   </div>
 </div>
-<div class="warning">⚠️ <b>Advertencia de contenido:</b> este prototipo muestra contenido potencialmente dañino, tóxico o perturbador con fines de investigación y moderación. El texto está <b>oculto por defecto</b>; usa el botón para revelarlo. No está pensado para lectura casual.</div>
+<div class="warning" id="contentWarning">⚠️ <b>Advertencia de contenido:</b> este prototipo muestra contenido potencialmente dañino, tóxico o perturbador con fines de investigación y moderación. El texto está <b>oculto por defecto</b>; usa el botón para revelarlo. No está pensado para lectura casual.</div>
 
 <main>
   <!-- QUEUE -->
   <section id="screen-queue" class="screen active">
-    <h2>Cola de revisión humana · duelo de 15 s</h2>
-    <p class="note">Contenido escalado a revisión humana (Tier 2). Revisa el par y decide cuál requiere atención más urgente. Cada duelo tiene 15 segundos.</p>
+    <h2 data-i18n="queueTitle">Cola de revisión humana · duelo de 15 s</h2>
+    <p class="note" data-i18n="queueNote">Contenido escalado a revisión humana (Tier 2). Revisa el par y decide cuál requiere atención más urgente. Cada duelo tiene 15 segundos.</p>
     <div class="queue-bar"><div class="progress"><i id="qprog"></i></div><span id="qcount" class="badge"></span></div>
     <div class="timer" id="timer">15</div>
     <div class="duel" id="duel"></div>
     <div class="flex" style="margin-top:16px">
-      <button class="btn" id="revealAll">Revelar todo</button>
-      <button class="btn primary" id="nextPair">Siguiente par</button>
+      <button class="btn" id="revealAll" data-i18n="revealAll">Revelar todo</button>
+      <button class="btn primary" id="nextPair" data-i18n="nextPair">Siguiente par</button>
     </div>
     <div id="voteStatus" class="note" style="margin-top:10px">Sin voto registrado en esta sesión.</div>
   </section>
 
   <!-- SHIELD -->
   <section id="screen-shield" class="screen">
-    <h2>Panel SHIELD · KPIs, frontera y The Cliff</h2>
+    <h2 data-i18n="shieldTitle">Panel SHIELD · KPIs, frontera y The Cliff</h2>
     <div class="grid kpi-grid" id="kpis"></div>
     <div class="grid" style="grid-template-columns: 1fr 1fr; margin-top:16px">
       <div class="card">
-        <h3 style="font-size:16px;margin-bottom:10px">Frontera cobertura vs riesgo</h3>
+        <h3 style="font-size:16px;margin-bottom:10px" data-i18n="frontierTitle">Frontera cobertura vs riesgo</h3>
         <div id="frontier"></div>
       </div>
       <div class="card" id="cliffBox">
@@ -107,15 +121,15 @@
       </div>
     </div>
     <div class="card" style="margin-top:16px">
-      <h3 style="font-size:16px;margin-bottom:10px">Métricas por configuración</h3>
+      <h3 style="font-size:16px;margin-bottom:10px" data-i18n="cfgTitle">Métricas por configuración</h3>
       <table id="cfgTable"><thead></thead><tbody></tbody></table>
     </div>
   </section>
 
   <!-- RECEIPT -->
   <section id="screen-receipt" class="screen">
-    <h2>Recibo auditable · una fila por decisión</h2>
-    <p class="note">Registro de decisiones del agente con su evidencia. El texto tóxico está oculto.</p>
+    <h2 data-i18n="receiptTitle">Recibo auditable · una fila por decisión</h2>
+    <p class="note" data-i18n="receiptNote">Registro de decisiones del agente con su evidencia. El texto tóxico está oculto.</p>
     <div class="card" style="margin-top:12px"><table id="receiptTable"><thead></thead><tbody></tbody></table></div>
   </section>
 </main>
@@ -125,6 +139,68 @@ const $ = s => document.querySelector(s);
 let DATA = { metrics:null, frontier:null, cliff:null, queue:null, receipt:[] };
 let qIndex = 0, qTimer = 15, qTimerInt = null;
 let VOTES = [];
+
+// ---- idioma (es/en) y tema (dark/light), persistentes ----
+let LANG = 'es', THEME = 'dark';
+try { LANG = localStorage.getItem('hazmat_lang') || 'es'; THEME = localStorage.getItem('hazmat_theme') || 'dark'; } catch(e){}
+const I18N = {
+  es: {
+    warn: '⚠️ <b>Advertencia de contenido:</b> este prototipo muestra contenido potencialmente dañino, tóxico o perturbador con fines de investigación y moderación. El texto está <b>oculto por defecto</b>; usa el botón para revelarlo. No está pensado para lectura casual.',
+    queueTitle: 'Cola de revisión humana · duelo de 15 s',
+    queueNote: 'Contenido escalado a revisión humana (Tier 2). Revisa el par y decide cuál requiere atención más urgente. Cada duelo tiene 15 segundos.',
+    revealAll: 'Revelar todo', nextPair: 'Siguiente par',
+    shieldTitle: 'Panel SHIELD · KPIs, frontera y The Cliff',
+    frontierTitle: 'Frontera cobertura vs riesgo', cfgTitle: 'Métricas por configuración',
+    receiptTitle: 'Recibo auditable · una fila por decisión',
+    receiptNote: 'Registro de decisiones del agente con su evidencia. El texto tóxico está oculto.',
+    kpiEyes: 'Ojos humanos evitados', kpiRows: 'Filas procesadas', kpiRej: 'Tasa de rechazo (a humano)',
+    kpiCost: 'Costo por 1k filas', kpiKappa: 'Kappa (acuerdo)', kpiSpan: 'Span-F1 (IoU)', kpiCov: 'Cobertura (auto)',
+    thConfig: 'Config', thThr: 'Umbral', thT1: 'T1', thEyes: 'Ojos', thEsc: 'Escalado', thKappa: 'Kappa', thSpan: 'Span-F1', thCost: 'Costo',
+    frontierEmpty: 'Sin datos de frontera.', cliffCritical: 'Umbral crítico', cliffCoverage: 'Cobertura en el cliff',
+    noData: 'Sin datos.', legend: 'cobertura (verde) · riesgo (rojo)',
+    rId: 'ID', rSource: 'Fuente', rGold: 'Gold', rPred: 'Pred', rTier: 'Tier', rSev: 'Sev', rText: 'Texto', rSpan: 'Span',
+    noQueue: 'Sin suficientes elementos en cola.', pairs: 'pares', markUrgent: 'Marcar urgente',
+    voteDefault: 'Sin voto registrado en esta sesión.', yes: 'sí', no: 'no',
+    spanLbl: 'span', clauseLbl: 'cláusula', revealHint: '(clic para revelar)'
+  },
+  en: {
+    warn: '⚠️ <b>Content warning:</b> this prototype displays potentially harmful, toxic or disturbing content for research and moderation purposes. Text is <b>hidden by default</b>; use the button to reveal it. It is not intended for casual reading.',
+    queueTitle: 'Human review queue · 15-second duel',
+    queueNote: 'Content escalated to human review (Tier 2). Review the pair and decide which needs attention first. Each duel lasts 15 seconds.',
+    revealAll: 'Reveal all', nextPair: 'Next pair',
+    shieldTitle: 'SHIELD panel · KPIs, frontier and The Cliff',
+    frontierTitle: 'Coverage vs risk frontier', cfgTitle: 'Metrics by configuration',
+    receiptTitle: 'Auditable receipt · one row per decision',
+    receiptNote: 'Log of agent decisions with their evidence. Toxic text is hidden.',
+    kpiEyes: 'Human eyes saved', kpiRows: 'Rows processed', kpiRej: 'Rejection rate (to human)',
+    kpiCost: 'Cost per 1k rows', kpiKappa: 'Kappa (agreement)', kpiSpan: 'Span-F1 (IoU)', kpiCov: 'Coverage (auto)',
+    thConfig: 'Config', thThr: 'Threshold', thT1: 'T1', thEyes: 'Eyes', thEsc: 'Escalated', thKappa: 'Kappa', thSpan: 'Span-F1', thCost: 'Cost',
+    frontierEmpty: 'No frontier data.', cliffCritical: 'Critical threshold', cliffCoverage: 'Coverage at the cliff',
+    noData: 'No data.', legend: 'coverage (green) · risk (red)',
+    rId: 'ID', rSource: 'Source', rGold: 'Gold', rPred: 'Pred', rTier: 'Tier', rSev: 'Sev', rText: 'Text', rSpan: 'Span',
+    noQueue: 'Not enough items in the queue.', pairs: 'pairs', markUrgent: 'Mark urgent',
+    voteDefault: 'No vote recorded in this session.', yes: 'yes', no: 'no',
+    spanLbl: 'span', clauseLbl: 'clause', revealHint: '(click to reveal)'
+  }
+};
+function t(k){ return (I18N[LANG] && I18N[LANG][k]) || I18N.es[k] || k; }
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', THEME);
+  const tb = $('#themeBtn'); if(tb) tb.textContent = THEME==='dark' ? '☀️' : '🌙';
+}
+function applyLang(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ const v = I18N[LANG][el.dataset.i18n]; if(v != null) el.textContent = v; });
+  const w = $('#contentWarning'); if(w) w.innerHTML = I18N[LANG].warn;
+  const lb = $('#langBtn'); if(lb) lb.textContent = LANG==='es' ? 'EN' : 'ES';
+  renderVoteStatus();
+  if(DATA.queue){ renderShield(); renderPair(); renderReceipt(); }
+}
+function applyPrefs(){ applyTheme(); applyLang(); }
+const _langBtn = $('#langBtn');
+if(_langBtn) _langBtn.addEventListener('click', ()=>{ LANG = LANG==='es' ? 'en' : 'es'; try{ localStorage.setItem('hazmat_lang', LANG); }catch(e){} applyLang(); });
+const _themeBtn = $('#themeBtn');
+if(_themeBtn) _themeBtn.addEventListener('click', ()=>{ THEME = THEME==='dark' ? 'light' : 'dark'; try{ localStorage.setItem('hazmat_theme', THEME); }catch(e){} applyTheme(); });
 
 async function loadJSON(name, fallback=null){ try{ const r = await fetch(name); return await r.json(); }catch(e){ console.warn(name, e); return fallback; } }
 async function loadJSONL(name, fallback=[]){ try{ const r = await fetch(name); const txt = await r.text();
@@ -155,7 +231,7 @@ function revealText(el){ el.classList.toggle('revealed'); }
 // ---- QUEUE ----
 function pill(cat){ const c=cat||'ambiguous'; const safe=/^[a-z_]+$/.test(c)?c:'ambiguous';
   return `<span class="pill ${safe}">${escapeHtml(c)}</span>`; }
-function masked(text){ return `<span class="hidden-text" onclick="revealText(this)">${escapeHtml(text)}</span> <span class="reveal-hint">(clic para revelar)</span>`; }
+function masked(text){ return `<span class="hidden-text" onclick="revealText(this)">${escapeHtml(text)}</span> <span class="reveal-hint">${t('revealHint')}</span>`; }
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function startQueue(){
   clearInterval(qTimerInt); qTimer = 15; $('#timer').textContent = qTimer;
@@ -164,31 +240,37 @@ function startQueue(){
 }
 function renderPair(){
   const items = DATA.queue.items || [];
-  if(items.length < 2){ $('#duel').innerHTML = `<div class="card">Sin suficientes elementos en cola.</div>`; return; }
+  if(items.length < 2){ $('#duel').innerHTML = `<div class="card">${t('noQueue')}</div>`; return; }
   const idx = ((qIndex % items.length) + items.length) % items.length;
   const a = items[idx], b = items[(idx+1) % items.length];
   CURRENT_PAIR = {a, b};
   $('#duel').innerHTML = `
     <div class="duel-card">${pill(a.category)} <div class="meta">sev ${a.severity} · ${escapeHtml(a.source||'')}</div>
       <div style="flex:1;margin:10px 0">${masked(a.text)}</div>
-      ${a.span?`<div class="note"><b>span:</b> ${masked(a.span)}</div>`:''}
-      <div class="note"><b>cláusula:</b> ${escapeHtml(a.clause||'')}</div>
-      <button class="btn danger" style="margin-top:10px" onclick="markUrgent('a')">Marcar urgente</button></div>
+      ${a.span?`<div class="note"><b>${t('spanLbl')}:</b> ${masked(a.span)}</div>`:''}
+      <div class="note"><b>${t('clauseLbl')}:</b> ${escapeHtml(a.clause||'')}</div>
+      <button class="btn danger" style="margin-top:10px" onclick="markUrgent('a')">${t('markUrgent')}</button></div>
     <div class="duel-card">${pill(b.category)} <div class="meta">sev ${b.severity} · ${escapeHtml(b.source||'')}</div>
       <div style="flex:1;margin:10px 0">${masked(b.text)}</div>
-      ${b.span?`<div class="note"><b>span:</b> ${masked(b.span)}</div>`:''}
-      <div class="note"><b>cláusula:</b> ${escapeHtml(b.clause||'')}</div>
-      <button class="btn danger" style="margin-top:10px" onclick="markUrgent('b')">Marcar urgente</button></div>`;
-  $('#qcount').textContent = `${idx+1}/${items.length} pares`;
+      ${b.span?`<div class="note"><b>${t('spanLbl')}:</b> ${masked(b.span)}</div>`:''}
+      <div class="note"><b>${t('clauseLbl')}:</b> ${escapeHtml(b.clause||'')}</div>
+      <button class="btn danger" style="margin-top:10px" onclick="markUrgent('b')">${t('markUrgent')}</button></div>`;
+  $('#qcount').textContent = `${idx+1}/${items.length} ${t('pairs')}`;
   $('#qprog').style.width = `${Math.min(100,(idx+1)/Math.max(1,items.length)*100)}%`;
 }
 let CURRENT_PAIR = null;
+function renderVoteStatus(){
+  const el = $('#voteStatus'); if(!el) return;
+  if(!VOTES.length){ el.textContent = t('voteDefault'); return; }
+  const v = VOTES[VOTES.length-1];
+  el.textContent = (LANG==='es' ? `Voto local registrado: ${v.category} (id ${v.id}) · total en sesión: ${VOTES.length}`
+                                : `Local vote recorded: ${v.category} (id ${v.id}) · session total: ${VOTES.length}`);
+}
 function markUrgent(side){
   const it = CURRENT_PAIR ? CURRENT_PAIR[side] : null;
   if(!it) return;
   VOTES.push({id: it.id, category: it.category});
-  const el = $('#voteStatus');
-  if(el) el.textContent = `Voto local registrado: ${it.category} (id ${it.id}) · total en sesión: ${VOTES.length}`;
+  renderVoteStatus();
 }
 $('#nextPair').addEventListener('click',()=>{ qIndex++; startQueue(); });
 $('#revealAll').addEventListener('click',()=>{ document.querySelectorAll('.hidden-text').forEach(x=>x.classList.add('revealed')); });
@@ -199,29 +281,29 @@ function renderShield(){
   const cfgs = (DATA.metrics && DATA.metrics.configs) || [];
   const main = cfgs.find(c=>c.config==='tier0_1_thr085') || cfgs[0] || {};
   const kpis = [
-    {val: main.eyes_saved, lbl:'Ojos humanos evitados', cls:'good'},
-    {val: main.total, lbl:'Filas procesadas', cls:'accent'},
-    {val: fmt(main.rejection_rate*100,1)+'%', lbl:'Tasa de rechazo (a humano)', cls:'bad'},
-    {val: main.cost_per_1k!==undefined?'$'+fmt(main.cost_per_1k,4):'—', lbl:'Costo por 1k filas', cls:'warn'},
-    {val: fmt(main.kappa), lbl:'Kappa (acuerdo)', cls:'purple'},
-    {val: main.span_f1!==undefined?fmt(main.span_f1):'—', lbl:'Span-F1 (IoU)', cls:'accent'},
-    {val: fmt(main.coverage*100,1)+'%', lbl:'Cobertura (auto)', cls:'good'},
+    {val: main.eyes_saved, lbl:t('kpiEyes'), cls:'good'},
+    {val: main.total, lbl:t('kpiRows'), cls:'accent'},
+    {val: fmt(main.rejection_rate*100,1)+'%', lbl:t('kpiRej'), cls:'bad'},
+    {val: main.cost_per_1k!==undefined?'$'+fmt(main.cost_per_1k,4):'—', lbl:t('kpiCost'), cls:'warn'},
+    {val: fmt(main.kappa), lbl:t('kpiKappa'), cls:'purple'},
+    {val: main.span_f1!==undefined?fmt(main.span_f1):'—', lbl:t('kpiSpan'), cls:'accent'},
+    {val: fmt(main.coverage*100,1)+'%', lbl:t('kpiCov'), cls:'good'},
   ];
   $('#kpis').innerHTML = kpis.map(k=>`<div class="kpi ${k.cls}"><div class="val">${k.val}</div><div class="lbl">${k.lbl}</div></div>`).join('');
   // tabla configs
   const thead = $('#cfgTable thead'), tbody = $('#cfgTable tbody');
-  thead.innerHTML = `<tr><th>Config</th><th>Umbral</th><th>T1</th><th>Ojos</th><th>Escalado</th><th>Kappa</th><th>Span-F1</th><th>Costo</th></tr>`;
+  thead.innerHTML = `<tr><th>${t('thConfig')}</th><th>${t('thThr')}</th><th>${t('thT1')}</th><th>${t('thEyes')}</th><th>${t('thEsc')}</th><th>${t('thKappa')}</th><th>${t('thSpan')}</th><th>${t('thCost')}</th></tr>`;
   tbody.innerHTML = cfgs.map(c=>`<tr><td class="mono">${escapeHtml(c.config)}</td><td>${c.threshold}</td>
-    <td>${c.uses_tier1?'sí':'no'}</td><td>${c.eyes_saved}</td><td>${c.escalated_human}</td>
+    <td>${c.uses_tier1?t('yes'):t('no')}</td><td>${c.eyes_saved}</td><td>${c.escalated_human}</td>
     <td>${fmt(c.kappa)}</td><td>${c.span_f1!==undefined?fmt(c.span_f1):'—'}</td><td>$${fmt(c.cost_usd,4)}</td></tr>`).join('');
   // frontera
   const f = DATA.frontier;
-  if(f && f.thresholds && f.thresholds.length){ renderFrontier(f); } else { $('#frontier').innerHTML='<p class="note">Sin datos de frontera.</p>'; }
+  if(f && f.thresholds && f.thresholds.length){ renderFrontier(f); } else { $('#frontier').innerHTML=`<p class="note">${t('frontierEmpty')}</p>`; }
   // cliff
   const c = DATA.cliff;
-  $('#cliff').innerHTML = c ? `<div class="flex" style="justify-content:space-between"><div><div class="note">Umbral crítico</div><div style="font-size:24px;font-weight:800;color:var(--danger)">${c.threshold}</div></div>
-    <div><div class="note">Cobertura en el cliff</div><div style="font-size:24px;font-weight:800">${fmt(c.coverage*100,1)}%</div></div></div>
-    <p class="note" style="margin-top:8px">${escapeHtml(c.note||'')}</p>` : '<p class="note">Sin datos.</p>';
+  $('#cliff').innerHTML = c ? `<div class="flex" style="justify-content:space-between"><div><div class="note">${t('cliffCritical')}</div><div style="font-size:24px;font-weight:800;color:var(--danger)">${c.threshold}</div></div>
+    <div><div class="note">${t('cliffCoverage')}</div><div style="font-size:24px;font-weight:800">${fmt(c.coverage*100,1)}%</div></div></div>
+    <p class="note" style="margin-top:8px">${escapeHtml(LANG==='en' ? 'Operating threshold with the lowest false-negative risk. To the left (more coverage) risk rises quickly; to the right, coverage falls without lowering risk.' : (c.note||''))}</p>` : `<p class="note">${t('noData')}</p>`;
 }
 function renderFrontier(f){
   const w=560,h=280,pad=40; const xs=f.thresholds, ys=f.coverage, zs=f.risk;
@@ -234,7 +316,7 @@ function renderFrontier(f){
     <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h-pad}" stroke="#26313f"/>
     <polyline points="${pts}" fill="none" stroke="#34d399" stroke-width="2.5"/>
     <polyline points="${pts2}" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="5,4"/>
-    <text x="${w-pad}" y="${h-pad-14}" fill="#8b98a8" font-size="12" text-anchor="end">cobertura (verde) · riesgo (rojo)</text>
+    <text x="${w-pad}" y="${h-pad-14}" fill="#8b98a8" font-size="12" text-anchor="end">${t('legend')}</text>
     <text x="${pad+4}" y="${pad-6}" fill="#8b98a8" font-size="12">100%</text>
   </svg>`;
 }
@@ -243,12 +325,13 @@ function renderFrontier(f){
 function renderReceipt(){
   const rows = DATA.receipt || [];
   const thead=$('#receiptTable thead'), tbody=$('#receiptTable tbody');
-  thead.innerHTML=`<tr><th>ID</th><th>Fuente</th><th>Gold</th><th>Pred</th><th>Tier</th><th>Sev</th><th>Texto</th><th>Span</th></tr>`;
+  thead.innerHTML=`<tr><th>${t('rId')}</th><th>${t('rSource')}</th><th>${t('rGold')}</th><th>${t('rPred')}</th><th>${t('rTier')}</th><th>${t('rSev')}</th><th>${t('rText')}</th><th>${t('rSpan')}</th></tr>`;
   tbody.innerHTML = rows.slice(0,200).map(r=>`<tr>
     <td class="mono">${r.gold_id}</td><td>${escapeHtml(r.source||'')}</td><td>${pill(r.label_gold)}</td><td>${pill(r.category||r.label_pred)}</td>
-    <td>${r.tier}</td><td>${r.severity??''}</td><td>${masked(r.text)}</td><td>${r.span?masked(r.span):''}</td></tr>`).join('') || '<tr><td colspan="8" class="note">Sin datos.</td></tr>';
+    <td>${r.tier}</td><td>${r.severity??''}</td><td>${masked(r.text)}</td><td>${r.span?masked(r.span):''}</td></tr>`).join('') || `<tr><td colspan="8" class="note">${t('noData')}</td></tr>`;
 }
 
+applyPrefs();
 init();
 </script>
 </body>
