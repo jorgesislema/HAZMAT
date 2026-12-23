@@ -70,8 +70,12 @@ python -m http.server 8000 --bind 127.0.0.1
 
 The three screens:
 
-- **QUEUE** — the human-review duel: two escalated cases, 15 s to pick which needs attention first.
-  Text is masked until you reveal it. Clicking “Marcar urgente” records a local-only vote (no backend).
+- **QUEUE** — a review table over a stratified sample of test decisions (`web/data/review.json`):
+  select rows, filter by category/severity/level/source/state (plus “model doubted” and “disagrees with
+  gold”), sort, and export the selection as CSV/JSON. Model phrases are highlighted yellow and human
+  (gold) phrases green — overlap means a hit. Text is masked until revealed; opening a row shows a side
+  panel with the full highlighted text, clause, per-level outputs, cost and time. Selection and states
+  persist in the browser (`localStorage`); there is no backend.
 - **SHIELD** — KPIs, the coverage-vs-risk frontier, **The Cliff** (the operating threshold with the lowest
   false-negative risk, `0.85`), and the per-configuration metrics table.
 - **RECEIPT** — one row per decision with the predicted label, tier, severity, span, and the model's

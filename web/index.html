@@ -65,6 +65,22 @@
   .duel-card .meta { color: var(--dim); font-size: 12px; margin-bottom: 8px; }
   .timer { font-size: 40px; font-weight: 800; text-align: center; color: var(--accent); margin: 8px 0; }
   .queue-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .filters label.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); font-weight: 600; }
+  .filters select, .filters input[type="number"] { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .chk { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--txt); }
+  .btn.mini { padding: 3px 10px; font-size: 12px; border-radius: 6px; }
+  .sevbar { display: inline-flex; gap: 2px; vertical-align: middle; margin-right: 6px; }
+  .sevbar i { width: 14px; height: 8px; border-radius: 2px; background: var(--panel2); border: 1px solid var(--line); display: inline-block; }
+  mark.hl-model { background: #facc15; color: #713f12; border-radius: 3px; padding: 0 1px; }
+  mark.hl-gold { background: #4ade80; color: #052e16; border-radius: 3px; padding: 0 1px; }
+  mark.hl-both { background: #a3e635; color: #1a2e05; border-radius: 3px; padding: 0 1px; outline: 1px solid #65a30d; }
+  .warn-b { background: #92400e; color: #fff7ed; }
+  .queue-sticky { position: sticky; bottom: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; z-index: 5; }
+  .side-panel { position: fixed; top: 0; right: 0; height: 100%; width: min(500px, 94vw); background: var(--panel); border-left: 1px solid var(--line); transform: translateX(105%); transition: transform .25s ease; z-index: 60; overflow-y: auto; padding: 20px; }
+  .side-panel.open { transform: none; box-shadow: -12px 0 32px rgba(0,0,0,.35); }
+  tr.review-row { cursor: pointer; }
+  tr.review-row:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .state-select { background: var(--panel2); color: var(--txt); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; }
   .progress { flex: 1; height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--accent); }
   #cliffBox { background: var(--panel2); border-left: 4px solid var(--danger); }
@@ -94,17 +110,51 @@
 <main>
   <!-- QUEUE -->
   <section id="screen-queue" class="screen active">
-    <h2 data-i18n="queueTitle">Cola de revisión humana · duelo de 15 s</h2>
-    <p class="note" data-i18n="queueNote">Contenido escalado a revisión humana (Tier 2). Revisa el par y decide cuál requiere atención más urgente. Cada duelo tiene 15 segundos.</p>
-    <div class="queue-bar"><div class="progress"><i id="qprog"></i></div><span id="qcount" class="badge"></span></div>
-    <div class="timer" id="timer">15</div>
-    <div class="duel" id="duel"></div>
-    <div class="flex" style="margin-top:16px">
-      <button class="btn" id="revealAll" data-i18n="revealAll">Revelar todo</button>
-      <button class="btn primary" id="nextPair" data-i18n="nextPair">Siguiente par</button>
+    <h2 data-i18n="queueTitle">Cola de revisión · tabla de casos</h2>
+    <p class="note" data-i18n="queueNote">Casos del split de prueba para revisión. Marca filas, filtra y exporta tu selección; el detalle se abre en el panel lateral.</p>
+    <div class="grid kpi-grid" id="qCards" style="margin-bottom:12px"></div>
+    <div class="card filters" style="margin-bottom:12px">
+      <div class="flex" style="flex-wrap:wrap;align-items:end;gap:12px">
+        <label class="fl"><span data-i18n="fCategory">Categoría</span><select id="fCat"></select></label>
+        <label class="fl"><span data-i18n="fSeverity">Gravedad</span><span class="flex"><select id="fSevMin"><option value="">1</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select><select id="fSevMax"><option value="">5</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></span></label>
+        <label class="fl"><span data-i18n="fLevel">Nivel</span><select id="fLevel"><option value="" data-i18n="allLbl">(todas)</option><option value="0">0</option><option value="1">1</option><option value="2">2</option></select></label>
+        <label class="fl"><span data-i18n="fSource">Fuente</span><select id="fSource"></select></label>
+        <label class="fl"><span data-i18n="fState">Estado</span><select id="fState"><option value="" data-i18n="allLbl">(todas)</option><option value="unreviewed" data-i18n="st_unreviewed">Sin revisar</option><option value="marked" data-i18n="st_marked">Marcado</option><option value="reviewed" data-i18n="st_reviewed">Revisado</option></select></label>
+        <label class="fl"><span data-i18n="fSort">Ordenar por</span><span class="flex"><select id="fSort"><option value="severity" data-i18n="sortSeverity">Gravedad</option><option value="confidence" data-i18n="sortConfidence">Confianza</option><option value="id" data-i18n="sortId">ID</option></select><button class="btn mini" id="sortDirBtn" title="↑↓">↓</button></span></label>
+        <label class="chk"><input type="checkbox" id="fDoubt"> <span data-i18n="fDoubt">Solo casos que el modelo dudó</span></label>
+        <label class="chk"><input type="checkbox" id="fDisagree"> <span data-i18n="fDisagree">Solo desacuerdo con el gold</span></label>
+      </div>
+      <div class="flex" style="flex-wrap:wrap;gap:8px;margin-top:12px">
+        <button class="btn" id="markVisibleBtn" data-i18n="markVisible">Marcar todas las visibles</button>
+        <button class="btn" id="clearSelBtn" data-i18n="clearSel">Limpiar selección</button>
+        <label class="btn" style="cursor:pointer"><span data-i18n="importLbl">Importar (JSON)</span><input type="file" id="importFile" accept=".json,application/json" style="display:none"></label>
+        <span class="note" id="importStatus"></span>
+      </div>
     </div>
-    <div id="voteStatus" class="note" style="margin-top:10px">Sin voto registrado en esta sesión.</div>
+    <div class="note" style="margin-bottom:8px"><span data-i18n="sevNote">Gravedad (1–5): salida del modelo, no puntuación gold.</span> · <span data-i18n="qLegend">Amarillo = frase del modelo · Verde = frase de personas (gold) · Coinciden = acierto</span></div>
+    <div class="card" style="overflow-x:auto;padding:6px 12px">
+      <table id="reviewTable">
+        <thead><tr>
+          <th data-i18n="rqSel">Sel.</th><th data-i18n="rId">ID</th><th data-i18n="rSource">Fuente</th><th data-i18n="rCategory">Categoría</th><th data-i18n="rSeverity">Gravedad</th><th data-i18n="rConfidence">Confianza</th><th data-i18n="rLevel">Nivel</th><th data-i18n="rState">Estado</th><th data-i18n="rText">Texto</th>
+        </tr></thead>
+        <tbody id="reviewBody"></tbody>
+      </table>
+    </div>
+    <div class="queue-sticky">
+      <span id="selCount" class="badge">0 marcados</span>
+      <button class="btn primary" id="sendReviewBtn" data-i18n="sendReview">Enviar a revisión humana</button>
+      <button class="btn" id="exportCsvBtn" data-i18n="exportCsv">Exportar selección (CSV)</button>
+      <button class="btn" id="exportJsonBtn" data-i18n="exportJson">Exportar selección (JSON)</button>
+      <span class="note" data-i18n="savedLocal">Se guarda en este navegador</span>
+    </div>
   </section>
+  <aside id="reviewPanel" class="side-panel" aria-hidden="true">
+    <div class="flex" style="justify-content:space-between">
+      <h3 style="margin:0" data-i18n="panelTitle">Detalle del caso</h3>
+      <button class="btn mini" id="panelClose" data-i18n="closeLbl">Cerrar</button>
+    </div>
+    <div id="panelBody" style="margin-top:10px"></div>
+  </aside>
 
   <!-- SHIELD -->
   <section id="screen-shield" class="screen">
@@ -146,8 +196,8 @@ try { LANG = localStorage.getItem('hazmat_lang') || 'es'; THEME = localStorage.g
 const I18N = {
   es: {
     warn: '⚠️ <b>Advertencia de contenido:</b> este prototipo muestra contenido potencialmente dañino, tóxico o perturbador con fines de investigación y moderación. El texto está <b>oculto por defecto</b>; usa el botón para revelarlo. No está pensado para lectura casual.',
-    queueTitle: 'Cola de revisión humana · duelo de 15 s',
-    queueNote: 'Contenido escalado a revisión humana (Tier 2). Revisa el par y decide cuál requiere atención más urgente. Cada duelo tiene 15 segundos.',
+    queueTitle: 'Cola de revisión · tabla de casos',
+    queueNote: 'Casos del split de prueba para revisión. Marca filas, filtra y exporta tu selección; el detalle se abre en el panel lateral.',
     revealAll: 'Revelar todo', nextPair: 'Siguiente par',
     shieldTitle: 'Panel SHIELD · KPIs, frontera y The Cliff',
     frontierTitle: 'Frontera cobertura vs riesgo', cfgTitle: 'Métricas por configuración',
@@ -161,12 +211,28 @@ const I18N = {
     rId: 'ID', rSource: 'Fuente', rGold: 'Gold', rPred: 'Pred', rTier: 'Tier', rSev: 'Sev', rText: 'Texto', rSpan: 'Span',
     noQueue: 'Sin suficientes elementos en cola.', pairs: 'pares', markUrgent: 'Marcar urgente',
     voteDefault: 'Sin voto registrado en esta sesión.', yes: 'sí', no: 'no',
-    spanLbl: 'span', clauseLbl: 'cláusula', revealHint: '(clic para revelar)'
+    spanLbl: 'span', clauseLbl: 'cláusula', revealHint: '(clic para revelar)',
+    allLbl: '(todas)', fCategory: 'Categoría', fSeverity: 'Gravedad', fLevel: 'Nivel', fSource: 'Fuente', fState: 'Estado',
+    fDoubt: 'Solo casos que el modelo dudó', fDisagree: 'Solo desacuerdo con el gold', fSort: 'Ordenar por',
+    sortSeverity: 'Gravedad', sortConfidence: 'Confianza', sortId: 'ID',
+    markVisible: 'Marcar todas las visibles', clearSel: 'Limpiar selección', importLbl: 'Importar (JSON)',
+    sendReview: 'Enviar a revisión humana', exportCsv: 'Exportar selección (CSV)', exportJson: 'Exportar selección (JSON)',
+    savedLocal: 'Se guarda en este navegador', rqSel: 'Sel.',
+    rCategory: 'Categoría', rSeverity: 'Gravedad', rConfidence: 'Confianza', rLevel: 'Nivel', rState: 'Estado',
+    showLbl: 'Mostrar', hideLbl: 'Ocultar', phraseNotFound: 'frase no encontrada',
+    st_unreviewed: 'Sin revisar', st_marked: 'Marcado', st_reviewed: 'Revisado',
+    markedLbl: 'marcados', sumTotal: 'Casos en cola', sumMarked: 'Marcados', sumPending: 'Pendientes',
+    sevNote: 'Gravedad (1–5): salida del modelo, no puntuación gold.', sevNoteShort: 'salida del modelo, no puntuada',
+    qLegend: 'Amarillo = frase del modelo · Verde = frase de personas (gold) · Coinciden = acierto',
+    noRows: 'Sin filas con estos filtros.', selectLbl: 'Seleccionar fila',
+    panelTitle: 'Detalle del caso', closeLbl: 'Cerrar', panelLevels: 'Salida de cada nivel', hardRuleLbl: 'regla dura',
+    costLbl: 'Costo', timeLbl: 'Tiempo', markReview: 'Marcar para revisión',
+    importOk: 'Importación completada.', importErr: 'No se pudo importar el archivo.'
   },
   en: {
     warn: '⚠️ <b>Content warning:</b> this prototype displays potentially harmful, toxic or disturbing content for research and moderation purposes. Text is <b>hidden by default</b>; use the button to reveal it. It is not intended for casual reading.',
-    queueTitle: 'Human review queue · 15-second duel',
-    queueNote: 'Content escalated to human review (Tier 2). Review the pair and decide which needs attention first. Each duel lasts 15 seconds.',
+    queueTitle: 'Review queue · case table',
+    queueNote: 'Test-split cases for review. Mark rows, filter and export your selection; details open in the side panel.',
     revealAll: 'Reveal all', nextPair: 'Next pair',
     shieldTitle: 'SHIELD panel · KPIs, frontier and The Cliff',
     frontierTitle: 'Coverage vs risk frontier', cfgTitle: 'Metrics by configuration',
@@ -180,7 +246,23 @@ const I18N = {
     rId: 'ID', rSource: 'Source', rGold: 'Gold', rPred: 'Pred', rTier: 'Tier', rSev: 'Sev', rText: 'Text', rSpan: 'Span',
     noQueue: 'Not enough items in the queue.', pairs: 'pairs', markUrgent: 'Mark urgent',
     voteDefault: 'No vote recorded in this session.', yes: 'yes', no: 'no',
-    spanLbl: 'span', clauseLbl: 'clause', revealHint: '(click to reveal)'
+    spanLbl: 'span', clauseLbl: 'clause', revealHint: '(click to reveal)',
+    allLbl: '(all)', fCategory: 'Category', fSeverity: 'Severity', fLevel: 'Level', fSource: 'Source', fState: 'State',
+    fDoubt: 'Only cases the model doubted', fDisagree: 'Only disagreements with gold', fSort: 'Sort by',
+    sortSeverity: 'Severity', sortConfidence: 'Confidence', sortId: 'ID',
+    markVisible: 'Mark all visible', clearSel: 'Clear selection', importLbl: 'Import (JSON)',
+    sendReview: 'Send to human review', exportCsv: 'Export selection (CSV)', exportJson: 'Export selection (JSON)',
+    savedLocal: 'Saved in this browser', rqSel: 'Sel.',
+    rCategory: 'Category', rSeverity: 'Severity', rConfidence: 'Confidence', rLevel: 'Level', rState: 'State',
+    showLbl: 'Show', hideLbl: 'Hide', phraseNotFound: 'phrase not found',
+    st_unreviewed: 'Unreviewed', st_marked: 'Marked', st_reviewed: 'Reviewed',
+    markedLbl: 'marked', sumTotal: 'Cases in queue', sumMarked: 'Marked', sumPending: 'Pending',
+    sevNote: 'Severity (1–5): model output, not a gold score.', sevNoteShort: 'model output, unscored',
+    qLegend: 'Yellow = model phrase · Green = human phrase (gold) · Overlap = hit',
+    noRows: 'No rows match these filters.', selectLbl: 'Select row',
+    panelTitle: 'Case detail', closeLbl: 'Close', panelLevels: 'Output of each level', hardRuleLbl: 'hard rule',
+    costLbl: 'Cost', timeLbl: 'Time', markReview: 'Mark for review',
+    importOk: 'Import completed.', importErr: 'Could not import the file.'
   }
 };
 function t(k){ return (I18N[LANG] && I18N[LANG][k]) || I18N.es[k] || k; }
@@ -193,8 +275,7 @@ function applyLang(){
   document.querySelectorAll('[data-i18n]').forEach(el=>{ const v = I18N[LANG][el.dataset.i18n]; if(v != null) el.textContent = v; });
   const w = $('#contentWarning'); if(w) w.innerHTML = I18N[LANG].warn;
   const lb = $('#langBtn'); if(lb) lb.textContent = LANG==='es' ? 'EN' : 'ES';
-  renderVoteStatus();
-  if(DATA.queue){ renderShield(); renderPair(); renderReceipt(); }
+  if(DATA.review){ renderShield(); renderQueueReview(); renderReceipt(); }
 }
 function applyPrefs(){ applyTheme(); applyLang(); }
 const _langBtn = $('#langBtn');
@@ -213,7 +294,8 @@ async function init(){
   DATA.cliff = await loadJSON('data/cliff.json');
   DATA.queue = await loadJSON('data/queue.json', {items:[]});
   DATA.receipt = await loadJSONL('data/receipt.jsonl', []);
-  renderShield(); startQueue(); renderReceipt();
+  DATA.review = await loadJSON('data/review.json', {items:[]});
+  renderShield(); renderQueueReview(); renderReceipt();
 }
 
 // ---- tabs ----
@@ -222,7 +304,7 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   t.classList.add('active');
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   $('#screen-'+t.dataset.screen).classList.add('active');
-  if(t.dataset.screen==='queue') startQueue(); else clearInterval(qTimerInt);
+  if(t.dataset.screen==='queue') renderQueueReview();
 }));
 
 // ---- texto oculto ----
@@ -233,47 +315,177 @@ function pill(cat){ const c=cat||'ambiguous'; const safe=/^[a-z_]+$/.test(c)?c:'
   return `<span class="pill ${safe}">${escapeHtml(c)}</span>`; }
 function masked(text){ return `<span class="hidden-text" onclick="revealText(this)">${escapeHtml(text)}</span> <span class="reveal-hint">${t('revealHint')}</span>`; }
 function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function startQueue(){
-  clearInterval(qTimerInt); qTimer = 15; $('#timer').textContent = qTimer;
-  qTimerInt = setInterval(()=>{ qTimer--; $('#timer').textContent = Math.max(0,qTimer); if(qTimer<=0) clearInterval(qTimerInt); },1000);
-  renderPair();
+// ---- QUEUE: tabla de revisión con selector ----
+let REVIEW = [], VISIBLE = [], SEL = new Set(), STATES = {}, SORT_DIR = -1;
+try { STATES = JSON.parse(localStorage.getItem('hazmat_review_states_v2') || '{}'); } catch(e){ STATES = {}; }
+try { SEL = new Set(JSON.parse(localStorage.getItem('hazmat_review_sel_v2') || '[]')); } catch(e){ SEL = new Set(); }
+function saveStates(){ try{ localStorage.setItem('hazmat_review_states_v2', JSON.stringify(STATES)); }catch(e){} }
+function saveSel(){ try{ localStorage.setItem('hazmat_review_sel_v2', JSON.stringify([...SEL])); }catch(e){} }
+function srcLabel(s){ return ({civilcomments:'CivilComments', hatexplain:'HateXplain', sms:'SMS', toxic_spans:'ToxicSpans', davidson:'Davidson'})[s] || s; }
+function stateOf(row){ return STATES[row.id_full] || 'unreviewed'; }
+function sevBar(sev){
+  if(sev == null) return '<span class="note">—</span>';
+  const col = sev >= 4 ? 'var(--danger)' : (sev === 3 ? 'var(--warn)' : 'var(--good)');
+  let h = '<span class="sevbar" aria-label="' + sev + '/5">';
+  for(let i=1;i<=5;i++) h += '<i' + (i<=sev ? ' class="on" style="background:'+col+'"' : '') + '></i>';
+  return h + '</span> ' + sev;
 }
-function renderPair(){
-  const items = DATA.queue.items || [];
-  if(items.length < 2){ $('#duel').innerHTML = `<div class="card">${t('noQueue')}</div>`; return; }
-  const idx = ((qIndex % items.length) + items.length) % items.length;
-  const a = items[idx], b = items[(idx+1) % items.length];
-  CURRENT_PAIR = {a, b};
-  $('#duel').innerHTML = `
-    <div class="duel-card">${pill(a.category)} <div class="meta">sev ${a.severity} · ${escapeHtml(a.source||'')}</div>
-      <div style="flex:1;margin:10px 0">${masked(a.text)}</div>
-      ${a.span?`<div class="note"><b>${t('spanLbl')}:</b> ${masked(a.span)}</div>`:''}
-      <div class="note"><b>${t('clauseLbl')}:</b> ${escapeHtml(a.clause||'')}</div>
-      <button class="btn danger" style="margin-top:10px" onclick="markUrgent('a')">${t('markUrgent')}</button></div>
-    <div class="duel-card">${pill(b.category)} <div class="meta">sev ${b.severity} · ${escapeHtml(b.source||'')}</div>
-      <div style="flex:1;margin:10px 0">${masked(b.text)}</div>
-      ${b.span?`<div class="note"><b>${t('spanLbl')}:</b> ${masked(b.span)}</div>`:''}
-      <div class="note"><b>${t('clauseLbl')}:</b> ${escapeHtml(b.clause||'')}</div>
-      <button class="btn danger" style="margin-top:10px" onclick="markUrgent('b')">${t('markUrgent')}</button></div>`;
-  $('#qcount').textContent = `${idx+1}/${items.length} ${t('pairs')}`;
-  $('#qprog').style.width = `${Math.min(100,(idx+1)/Math.max(1,items.length)*100)}%`;
+function highlighted(text, row){
+  const gold = row.spans_gold || [];
+  let model = null, notFound = false;
+  if(row.span_model){ const i = text.indexOf(row.span_model); if(i>=0) model=[i,i+row.span_model.length]; else notFound=true; }
+  const pts = new Set([0, text.length]);
+  gold.forEach(g=>{ pts.add(g[0]); pts.add(g[1]); });
+  if(model){ pts.add(model[0]); pts.add(model[1]); }
+  const cuts = [...pts].filter(p=>p>=0 && p<=text.length).sort((x,y)=>x-y);
+  let html = '';
+  for(let k=0;k<cuts.length-1;k++){
+    const a=cuts[k], b=cuts[k+1]; if(b<=a) continue;
+    const seg = escapeHtml(text.slice(a,b));
+    const inG = gold.some(g=>a>=g[0] && b<=g[1]);
+    const inM = model && a>=model[0] && b<=model[1];
+    html += inG && inM ? `<mark class="hl-both">${seg}</mark>` : inG ? `<mark class="hl-gold">${seg}</mark>` : inM ? `<mark class="hl-model">${seg}</mark>` : seg;
+  }
+  return {html, notFound};
 }
-let CURRENT_PAIR = null;
-function renderVoteStatus(){
-  const el = $('#voteStatus'); if(!el) return;
-  if(!VOTES.length){ el.textContent = t('voteDefault'); return; }
-  const v = VOTES[VOTES.length-1];
-  el.textContent = (LANG==='es' ? `Voto local registrado: ${v.category} (id ${v.id}) · total en sesión: ${VOTES.length}`
-                                : `Local vote recorded: ${v.category} (id ${v.id}) · session total: ${VOTES.length}`);
+function toggleText(ev, id, btn){ ev.stopPropagation(); const el=document.getElementById(id); if(!el) return; el.classList.toggle('revealed'); btn.textContent = el.classList.contains('revealed') ? t('hideLbl') : t('showLbl'); }
+function rowKey(ev, gid){
+  const tr = ev.currentTarget;
+  if(ev.key==='ArrowDown'){ ev.preventDefault(); const n=tr.nextElementSibling; if(n) n.focus(); }
+  else if(ev.key==='ArrowUp'){ ev.preventDefault(); const p=tr.previousElementSibling; if(p) p.focus(); }
+  else if(ev.key===' ' && ev.target===tr){ ev.preventDefault(); const cb=tr.querySelector('input[type=checkbox]'); if(cb){ cb.checked=!cb.checked; toggleSel(ev, cb.dataset.id, cb.checked); } }
 }
-function markUrgent(side){
-  const it = CURRENT_PAIR ? CURRENT_PAIR[side] : null;
-  if(!it) return;
-  VOTES.push({id: it.id, category: it.category});
-  renderVoteStatus();
+function toggleSel(ev, id, on){ if(ev) ev.stopPropagation(); if(on) SEL.add(id); else SEL.delete(id); saveSel(); updateQueueCards(); }
+function setState(ev, id, val){ if(ev) ev.stopPropagation(); STATES[id]=val; saveStates(); updateQueueCards(); }
+function fillSelect(sel, values, allLabel){
+  const el = typeof sel==='string' ? $(sel) : sel; if(!el) return;
+  const cur = el.value;
+  el.innerHTML = `<option value="">${allLabel}</option>` + values.map(v=>`<option value="${escapeHtml(String(v))}">${escapeHtml(String(v))}</option>`).join('');
+  if([...el.options].some(o=>o.value===cur)) el.value = cur;
 }
-$('#nextPair').addEventListener('click',()=>{ qIndex++; startQueue(); });
-$('#revealAll').addEventListener('click',()=>{ document.querySelectorAll('.hidden-text').forEach(x=>x.classList.add('revealed')); });
+function renderQueueReview(){
+  if(!DATA.review) return;
+  REVIEW = DATA.review.items || [];
+  fillSelect('#fCat', [...new Set(REVIEW.map(r=>r.category))].sort(), t('allLbl'));
+  fillSelect('#fSource', [...new Set(REVIEW.map(r=>srcLabel(r.source)))].sort(), t('allLbl'));
+  renderReview();
+}
+function filteredRows(){
+  const cat=$('#fCat').value, src=$('#fSource').value, lvl=$('#fLevel').value, st=$('#fState').value;
+  const smin=$('#fSevMin').value, smax=$('#fSevMax').value;
+  const doubt=$('#fDoubt').checked, disag=$('#fDisagree').checked;
+  let rows = REVIEW.filter(r=>{
+    if(cat && r.category!==cat) return false;
+    if(src && srcLabel(r.source)!==src) return false;
+    if(lvl!=='' && r.level!==Number(lvl)) return false;
+    if(st && stateOf(r)!==st) return false;
+    if(smin!=='' && (r.severity==null || r.severity<Number(smin))) return false;
+    if(smax!=='' && (r.severity==null || r.severity>Number(smax))) return false;
+    if(doubt && !(r.level>0 || r.confidence<0.85)) return false;
+    if(disag && r.pred===r.label_gold) return false;
+    return true;
+  });
+  const sort=$('#fSort').value;
+  rows.sort((a,b)=>{
+    let d=0;
+    if(sort==='severity') d=(a.severity||0)-(b.severity||0);
+    else if(sort==='confidence') d=a.confidence-b.confidence;
+    else d=a.gid-b.gid;
+    return d*SORT_DIR;
+  });
+  return rows;
+}
+function stateOptions(cur){
+  return ['unreviewed','marked','reviewed'].map(s=>`<option value="${s}" ${s===cur?'selected':''}>${t('st_'+s)}</option>`).join('');
+}
+function renderReview(){
+  const tb=$('#reviewBody'); if(!tb) return;
+  VISIBLE = filteredRows();
+  tb.innerHTML = VISIBLE.map(r=>{
+    const hl = highlighted(r.text, r);
+    const short = r.id_full.slice(-6);
+    return `<tr class="review-row" tabindex="0" data-id="${escapeHtml(r.id_full)}" onclick="openPanel(${r.gid})" onkeydown="rowKey(event,${r.gid})">
+      <td><input type="checkbox" data-id="${escapeHtml(r.id_full)}" ${SEL.has(r.id_full)?'checked':''} onclick="event.stopPropagation()" onchange="toggleSel(event,this.dataset.id,this.checked)" aria-label="${t('selectLbl')}"></td>
+      <td class="mono" title="${escapeHtml(r.id_full)}">${short}</td>
+      <td>${srcLabel(r.source)}</td>
+      <td>${pill(r.category)}</td>
+      <td>${sevBar(r.severity)}</td>
+      <td>${(r.confidence*100).toFixed(1)}%</td>
+      <td><span class="badge">T${r.level}</span></td>
+      <td><select class="state-select" onclick="event.stopPropagation()" onchange="setState(event,'${r.id_full}',this.value)" aria-label="${t('rState')}">${stateOptions(stateOf(r))}</select></td>
+      <td><span class="hidden-text" id="tx-${r.gid}">${hl.html}</span> <button class="btn mini" onclick="toggleText(event,'tx-${r.gid}',this)">${t('showLbl')}</button>${hl.notFound?` <span class="badge warn-b">${t('phraseNotFound')}</span>`:''}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="9" class="note">${t('noRows')}</td></tr>`;
+  updateQueueCards();
+}
+function updateQueueCards(){
+  const main = ((DATA.metrics&&DATA.metrics.configs)||[]).find(c=>c.config==='tier0_1_thr085')||{};
+  const marked = SEL.size;
+  const pending = REVIEW.length - SEL.size;
+  const cards = [
+    {val: REVIEW.length, lbl:t('sumTotal'), cls:'accent'},
+    {val: marked, lbl:t('sumMarked'), cls:'warn'},
+    {val: pending, lbl:t('sumPending'), cls:'bad'},
+    {val: main.eyes_saved!=null?main.eyes_saved:'—', lbl:t('kpiEyes'), cls:'good'},
+  ];
+  const qc=$('#qCards'); if(qc) qc.innerHTML = cards.map(k=>`<div class="kpi ${k.cls}"><div class="val">${k.val}</div><div class="lbl">${k.lbl}</div></div>`).join('');
+  const sc=$('#selCount'); if(sc) sc.textContent = `${SEL.size} ${t('markedLbl')}`;
+}
+function openPanel(gid){
+  const r = REVIEW.find(x=>x.gid===gid); if(!r) return;
+  const hl = highlighted(r.text, r);
+  const body = $('#panelBody'); if(!body) return;
+  body.innerHTML = `
+    <h3 style="margin:4px 0 2px" class="mono">${escapeHtml(r.id_full)}</h3>
+    <div class="note">${srcLabel(r.source)} · gold: ${pill(r.label_gold)}</div>
+    <div style="margin:12px 0;line-height:1.6">${hl.html}${hl.notFound?` <span class="badge warn-b">${t('phraseNotFound')}</span>`:''}</div>
+    <p><b>${t('rCategory')}:</b> ${pill(r.category)}</p>
+    <p><b>${t('rSeverity')}:</b> ${sevBar(r.severity)} <span class="note">(${t('sevNoteShort')})</span></p>
+    <p><b>${t('rConfidence')}:</b> ${(r.confidence*100).toFixed(1)}% · <b>${t('rLevel')}:</b> T${r.level}</p>
+    <p><b>${t('clauseLbl')}:</b> ${escapeHtml(r.clause||'—')}</p>
+    <p><b>${t('panelLevels')}:</b></p>
+    <ul class="note" style="margin:4px 0 4px 18px">
+      <li>Tier 0: ${escapeHtml(r.tier0_pred||'—')} (${(r.confidence*100).toFixed(1)}%)${r.hard_rule?` · ${t('hardRuleLbl')}: ${escapeHtml(r.hard_rule)}`:''}</li>
+      <li>Tier 1: ${r.tier1_cat?`${escapeHtml(r.tier1_cat)} · sev ${r.severity} · <i>${escapeHtml(r.span_model||'—')}</i>`:'—'}</li>
+      <li>Tier 2: ${t('st_'+stateOf(r))}</li>
+    </ul>
+    <p><b>${t('costLbl')}:</b> $${(r.cost_usd||0).toFixed(6)} · <b>${t('timeLbl')}:</b> ${escapeHtml(r.run_ts||'—')}</p>
+    <button class="btn primary" onclick="panelMark('${r.id_full}')">${t('markReview')}</button>`;
+  const p=$('#reviewPanel'); p.classList.add('open'); p.setAttribute('aria-hidden','false');
+}
+function closePanel(){ const p=$('#reviewPanel'); if(p){ p.classList.remove('open'); p.setAttribute('aria-hidden','true'); } }
+function panelMark(id){ setState(null,id,'marked'); renderReview(); const r=REVIEW.find(x=>x.id_full===id); if(r) openPanel(r.gid); }
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closePanel(); });
+function download(name, content, type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function exportCsv(){
+  const rows = REVIEW.filter(r=>SEL.has(r.id_full));
+  const esc = v => '"' + String(v==null?'':v).replace(/"/g,'""') + '"';
+  const lines = [['id_full','category','severity','phrase','source','level','confidence','state'].join(',')];
+  rows.forEach(r=>lines.push([esc(r.id_full),esc(r.category),esc(r.severity==null?'':r.severity),esc(r.span_model||''),esc(srcLabel(r.source)),r.level,r.confidence.toFixed(4),stateOf(r)].join(',')));
+  download('hazmat_seleccion.csv', lines.join('\n'), 'text/csv;charset=utf-8');
+}
+function exportJson(){
+  const rows = REVIEW.filter(r=>SEL.has(r.id_full)).map(r=>({...r, state: stateOf(r)}));
+  download('hazmat_seleccion.json', JSON.stringify(rows,null,2), 'application/json');
+}
+['fCat','fSource','fLevel','fState','fSevMin','fSevMax','fSort'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', renderReview); });
+['fDoubt','fDisagree'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change', renderReview); });
+const _sd=$('#sortDirBtn'); if(_sd) _sd.addEventListener('click',()=>{ SORT_DIR*=-1; _sd.textContent=SORT_DIR<0?'↓':'↑'; renderReview(); });
+const _mv=$('#markVisibleBtn'); if(_mv) _mv.addEventListener('click',()=>{ VISIBLE.forEach(r=>SEL.add(r.id_full)); saveSel(); renderReview(); });
+const _cl=$('#clearSelBtn'); if(_cl) _cl.addEventListener('click',()=>{ SEL.clear(); saveSel(); renderReview(); });
+const _sr=$('#sendReviewBtn'); if(_sr) _sr.addEventListener('click',()=>{ SEL.forEach(id=>STATES[id]='marked'); saveStates(); renderReview(); });
+const _ec=$('#exportCsvBtn'); if(_ec) _ec.addEventListener('click', exportCsv);
+const _ej=$('#exportJsonBtn'); if(_ej) _ej.addEventListener('click', exportJson);
+const _cp=$('#panelClose'); if(_cp) _cp.addEventListener('click', closePanel);
+const _imp=$('#importFile'); if(_imp) _imp.addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ const data=JSON.parse(await f.text()); const items = Array.isArray(data)?data:(data.items||[]);
+    items.forEach(it=>{ const id=it.id_full||it.id; if(id && REVIEW.some(r=>r.id_full===id)){ STATES[id]=it.state||'marked'; SEL.add(id); } });
+    saveStates(); saveSel(); renderReview();
+    const s=$('#importStatus'); if(s) s.textContent=t('importOk');
+  }catch(err){ const s=$('#importStatus'); if(s) s.textContent=t('importErr'); }
+  e.target.value='';
+});
 
 // ---- SHIELD ----
 function fmt(x,d=2){ return (x===null||x===undefined)?'—':Number(x).toFixed(d); }
