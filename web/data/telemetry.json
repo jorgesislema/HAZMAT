@@ -1,0 +1,101 @@
+{
+ "generated_from": "results.db:spend_log + metrics.json (P17 bake)",
+ "test_rows": 23395,
+ "tier1_rows_full_run": 21708,
+ "spend_total_usd": 0.181827,
+ "batches": 272,
+ "cost_per_batch_usd": 0.000668,
+ "tokens": {
+  "prompt": 1357850,
+  "completion": 866753,
+  "source": "spend_log (measured)"
+ },
+ "latency_ms": null,
+ "latency_note": "No registrado en la corrida (spend_log guarda run_ts, no latencia por llamada).",
+ "discarded_spans": 212,
+ "discarded_source": "P10 run record (T10): spans not found in text",
+ "quarantine": 0,
+ "quarantine_source": "P10 run record (T10)",
+ "retries": null,
+ "http429": null,
+ "failed_batches": null,
+ "tariff": {
+  "input_per_1m": 0.04,
+  "cache_per_1m": 0.005,
+  "output_per_1m": 0.15,
+  "noted": "2026-12-22 (T09)",
+  "note": "El razonamiento cuenta como salida."
+ },
+ "budget_usd": 3.0,
+ "budget_source": "prereg.yaml — tope puesto por el usuario en su cuenta Lyber (no es garantia del programa)",
+ "configs": [
+  {
+   "config": "tier0_thr085",
+   "threshold": 0.85,
+   "uses_tier1": false,
+   "tier1_calls": 0,
+   "cost_usd": 0.0,
+   "cost_per_1k": 0.0,
+   "coverage": 0.3473,
+   "escalated_human": 15271,
+   "eyes_saved": 8124,
+   "active": false
+  },
+  {
+   "config": "tier0_thr070",
+   "threshold": 0.7,
+   "uses_tier1": false,
+   "tier1_calls": 0,
+   "cost_usd": 0.0,
+   "cost_per_1k": 0.0,
+   "coverage": 0.6548,
+   "escalated_human": 8077,
+   "eyes_saved": 15318,
+   "active": false
+  },
+  {
+   "config": "tier0_1_thr070",
+   "threshold": 0.7,
+   "uses_tier1": true,
+   "tier1_calls": 8159,
+   "cost_usd": 0.065895,
+   "cost_per_1k": 0.002817,
+   "coverage": 0.9693,
+   "escalated_human": 718,
+   "eyes_saved": 22677,
+   "active": false
+  },
+  {
+   "config": "tier0_1_thr085",
+   "threshold": 0.85,
+   "uses_tier1": true,
+   "tier1_calls": 15508,
+   "cost_usd": 0.126244,
+   "cost_per_1k": 0.005396,
+   "coverage": 0.9606,
+   "escalated_human": 921,
+   "eyes_saved": 22474,
+   "active": true
+  },
+  {
+   "config": "tier0_1_thr095",
+   "threshold": 0.95,
+   "uses_tier1": true,
+   "tier1_calls": 21705,
+   "cost_usd": 0.177437,
+   "cost_per_1k": 0.007584,
+   "coverage": 0.9555,
+   "escalated_human": 1041,
+   "eyes_saved": 22354,
+   "active": false
+  }
+ ],
+ "main": {
+  "config": "tier0_1_thr085",
+  "cost_usd": 0.126244,
+  "cost_per_1k": 0.005396,
+  "coverage": 0.9606,
+  "eyes_saved": 22474,
+  "escalated_human": 921
+ }
+}

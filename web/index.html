@@ -149,6 +149,7 @@
     <button class="tab" data-screen="receipt">RECEIPT</button>
     <button class="tab" data-screen="try" data-i18n="tabTry">PRUEBA</button>
     <button class="tab" data-screen="report" data-i18n="tabReport">INFORME</button>
+    <button class="tab" data-screen="telemetry" data-i18n="tabTelemetry">TELEMETRÍA</button>
   </div>
   <button class="btn primary" id="tryCta" data-i18n="tryCta" style="margin-left:12px">Probar con tus datos</button>
 </div>
@@ -366,6 +367,7 @@
         <label class="chk"><input type="checkbox" data-sec="files"> <span data-i18n="repSecFiles">Expedientes</span></label>
         <label class="chk"><input type="checkbox" data-sec="limits" checked disabled> <span data-i18n="repSecLimits">Límites (siempre)</span></label>
         <label class="chk"><input type="checkbox" data-sec="annexes"> <span data-i18n="repSecAnnexes">Anexos</span></label>
+        <label class="chk"><input type="checkbox" data-sec="telemetry"> <span data-i18n="repSecTelemetry">Telemetría</span></label>
       </div>
       <div class="flex" style="flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
         <button class="btn" id="tplPctBtn" data-i18n="tplPct">Solo porcentajes</button>
@@ -382,6 +384,65 @@
       <p class="note" id="reportStatus" style="margin-top:8px"></p>
     </div>
     <div id="reportSheetWrap"><div id="reportSheet" class="rpt-sheet"></div></div>
+  </section>
+
+  <!-- TELEMETRIA (P17) -->
+  <section id="screen-telemetry" class="screen">
+    <h2 data-i18n="telTitle">Telemetría · tokens, costo y tiempo</h2>
+    <p class="note" data-i18n="telNote">Cuánto consume y cuánto cuesta el programa. Cada cifra lleva su etiqueta. La telemetría no guarda texto de mensajes ni claves.</p>
+    <p class="note"><span class="badge">MEDIDO</span> <span data-i18n="measuredLbl">viene de un registro real de la corrida.</span> · <span class="badge">ESTIMADO</span> <span data-i18n="estimatedLbl">calculado con una tarifa o un promedio.</span></p>
+    <div class="grid kpi-grid" id="telCards"></div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0" data-i18n="budgetTitle">Presupuesto</h3>
+      <div class="progress" style="height:16px"><i id="telBudgetBar" style="width:0%"></i></div>
+      <p class="note" id="telBudgetText" style="margin-top:6px"></p>
+      <p class="note" data-i18n="budgetNote">El tope lo pone el usuario en su cuenta de Lyber; no es una garantía del programa.</p>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0" data-i18n="costLevelTitle">Costo por nivel</h3>
+      <div id="telCostChart"></div>
+      <div class="flex" style="gap:12px;flex-wrap:wrap;align-items:end;margin-top:8px">
+        <label class="fl" style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim);font-weight:600"><span data-i18n="humanCostLbl">Costo por caso humano ($)</span><input type="number" id="humanCost" value="0.16" step="0.01" min="0" style="background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:130px"></label>
+        <label class="fl" style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim);font-weight:600"><span data-i18n="humanMinLbl">Minutos por caso humano</span><input type="number" id="humanMin" value="4" step="0.5" min="0" style="background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:130px"></label>
+        <span class="badge">ESTIMADO</span>
+      </div>
+      <p class="note" data-i18n="telSaveNote">Cada decisión que no necesita ojos humanos ahorra el costo del Nivel 2 (supuesto editable arriba).</p>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0" data-i18n="scaleTitle">Calculadora de escala</h3>
+      <label class="note" for="scaleRange" data-i18n="scaleLbl">Mensajes por día</label>
+      <input type="range" id="scaleRange" min="1000" max="1000000" step="1000" value="10000" style="width:100%">
+      <div id="scaleOut" class="note" style="margin-top:6px"></div>
+      <p class="note" data-i18n="scaleNote">Proyección estimada con los promedios de la corrida de prueba. Tus mensajes pueden costar distinto.</p>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0" data-i18n="telConfigTitle">Costo por configuración</h3>
+      <div style="overflow-x:auto"><table id="telCfgTable"><thead></thead><tbody></tbody></table></div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0" data-i18n="telQualityTitle">Estado de calidad de la corrida</h3>
+      <div id="telQuality"></div>
+    </div>
+
+    <div class="card" id="telLiveCard" style="margin-top:12px">
+      <h3 style="margin-top:0" data-i18n="telLiveTitle">Sesión en vivo (ayudante local)</h3>
+      <div id="telLiveOff" class="note">⚠️ <span data-i18n="telLiveOff">Enciende el ayudante para ver la telemetría en vivo</span> (<span class="mono">python helper.py</span>)</div>
+      <div id="telLiveOn" style="display:none">
+        <div class="grid kpi-grid" id="telLiveCards"></div>
+        <div class="progress" style="height:14px;margin-top:10px"><i id="telLiveBar" style="width:0%"></i></div>
+        <p class="note" id="telLiveBudgetText" style="margin-top:6px"></p>
+      </div>
+    </div>
+
+    <div class="flex" style="gap:10px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn" id="telExportBtn" data-i18n="telExportBtn">Descargar telemetría (JSON)</button>
+      <button class="btn" id="telPrintBtn" data-i18n="printReportBtn">Imprimir / Guardar como PDF</button>
+    </div>
   </section>
 </main>
 
@@ -556,6 +617,26 @@ const I18N = {
     repFingerprint: 'Huella del informe (SHA-256)', repApprovedBy: 'Aprobado por', repSignature: 'Firma y fecha', repEnd: 'Fin del informe',
     tryOwnDataWarn: 'Si tu archivo trae datos personales reales, es tu responsabilidad: no salen de tu equipo.',
     tryWaitingCols: 'Archivo leído (40 %). Elige las columnas y pulsa «Analizar archivo» para continuar.',
+    tabTelemetry: 'TELEMETRÍA', telTitle: 'Telemetría · tokens, costo y tiempo',
+    telNote: 'Cuánto consume y cuánto cuesta el programa. Cada cifra lleva su etiqueta. La telemetría no guarda texto de mensajes ni claves.',
+    measuredLbl: 'viene de un registro real de la corrida.', estimatedLbl: 'calculado con una tarifa o un promedio.',
+    notRecorded: 'No registrado en la corrida.',
+    budgetTitle: 'Presupuesto', budgetNote: 'El tope lo pone el usuario en su cuenta de Lyber; no es una garantía del programa.',
+    costLevelTitle: 'Costo por nivel', humanCostLbl: 'Costo por caso humano ($)', humanMinLbl: 'Minutos por caso humano',
+    telSaveNote: 'Cada decisión que no necesita ojos humanos ahorra el costo del Nivel 2 (supuesto editable arriba).',
+    scaleTitle: 'Calculadora de escala', scaleLbl: 'Mensajes por día',
+    scaleNote: 'Proyección estimada con los promedios de la corrida de prueba. Tus mensajes pueden costar distinto.',
+    telConfigTitle: 'Costo por configuración', telQualityTitle: 'Estado de calidad de la corrida',
+    telLiveTitle: 'Sesión en vivo (ayudante local)', telLiveOff: 'Enciende el ayudante para ver la telemetría en vivo',
+    telExportBtn: 'Descargar telemetría (JSON)',
+    telMsgs: 'Mensajes procesados', telCostTotal: 'Costo total de la corrida', telCost1k: 'Costo por 1.000 mensajes',
+    telTokensIn: 'Tokens de entrada', telTokensOut: 'Tokens de salida', telEyesPct: '% ojos humanos ahorrados',
+    telLatency: 'Latencia promedio por lote', telCalls: 'Llamadas a Tier 1', telBatches: 'Lotes', telPerBatch: 'Costo por lote',
+    telDiscards: 'Spans descartados', telQuarantine: 'Cuarentenas', telRetries: 'Reintentos', tel429: 'Errores 429', telFailed: 'Lotes fallidos',
+    telLiveCalls: 'Llamadas en sesión', telLiveCost: 'Costo de la sesión', telLiveLat: 'Latencia prom. / p95', telLiveErrors: 'Errores',
+    telUsedOf: 'usado {used} de {budget}', scaleDaily: 'Costo diario Nivel 1', scaleMonthly: 'Costo mensual',
+    scaleHuman: 'Casos a humano/día', scaleHours: 'Horas de moderación ahorradas/día', telActiveCfg: 'Activa',
+    repSecTelemetry: 'Telemetría',
     modalPrivacyTitle: 'Protección y Privacidad de Datos',
     modalPrivacyBody: '<p><strong>Arquitectura sin retención (Zero-Retention).</strong> En esta demo, el Nivel 0 corre en tu navegador y el Nivel 1 (si usas el ayudante local) procesa el texto en memoria; no guardamos el contenido de tus archivos ni lo reutilizamos para entrenar modelos. Las métricas de SHIELD son agregadas y anónimas.</p><ul><li><strong>Sin servidor de datos:</strong> lo que subes en PRUEBA se lee localmente (CSV/TSV/Parquet) y nunca se envía a un servidor nuestro; esta demo no tiene backend de datos.</li><li><strong>Clave protegida:</strong> la clave de Lyber vive solo en el .env del ayudante local (127.0.0.1) y nunca llega al navegador.</li><li><strong>Enmascaramiento de datos personales (PII):</strong> teléfonos y correos se reemplazan por [TELÉFONO] / [EMAIL] antes de enviar a Nivel 1 si activas el interruptor en PRUEBA.</li><li><strong>Alineación normativa:</strong> diseño alineado con GDPR (UE), LOPDP (Ecuador) y las políticas de plataforma de Meta. Es una alineación de diseño, no una certificación.</li></ul>',
     modalDeleteTitle: 'Solicitud de Eliminación / Derecho al Olvido',
@@ -695,6 +776,26 @@ const I18N = {
     repFingerprint: 'Report fingerprint (SHA-256)', repApprovedBy: 'Approved by', repSignature: 'Signature and date', repEnd: 'End of report',
     tryOwnDataWarn: 'If your file contains real personal data, it is your responsibility: it never leaves your device.',
     tryWaitingCols: 'File read (40%). Choose the columns and click “Analyze file” to continue.',
+    tabTelemetry: 'TELEMETRY', telTitle: 'Telemetry · tokens, cost and time',
+    telNote: 'How much the program consumes and costs. Every figure carries its label. Telemetry stores no message text or keys.',
+    measuredLbl: 'comes from a real run log.', estimatedLbl: 'computed from a rate or an average.',
+    notRecorded: 'Not recorded in the run.',
+    budgetTitle: 'Budget', budgetNote: 'The cap is set by the user on their Lyber account; it is not a program guarantee.',
+    costLevelTitle: 'Cost by level', humanCostLbl: 'Cost per human case ($)', humanMinLbl: 'Minutes per human case',
+    telSaveNote: 'Every decision that needs no human eyes saves the Tier-2 cost (assumption editable above).',
+    scaleTitle: 'Scale calculator', scaleLbl: 'Messages per day',
+    scaleNote: 'Estimated projection using test-run averages. Your messages may cost differently.',
+    telConfigTitle: 'Cost by configuration', telQualityTitle: 'Run quality status',
+    telLiveTitle: 'Live session (local helper)', telLiveOff: 'Start the helper to see live telemetry',
+    telExportBtn: 'Download telemetry (JSON)',
+    telMsgs: 'Messages processed', telCostTotal: 'Total run cost', telCost1k: 'Cost per 1,000 messages',
+    telTokensIn: 'Input tokens', telTokensOut: 'Output tokens', telEyesPct: '% human eyes saved',
+    telLatency: 'Average latency per batch', telCalls: 'Tier-1 calls', telBatches: 'Batches', telPerBatch: 'Cost per batch',
+    telDiscards: 'Discarded spans', telQuarantine: 'Quarantines', telRetries: 'Retries', tel429: '429 errors', telFailed: 'Failed batches',
+    telLiveCalls: 'Session calls', telLiveCost: 'Session cost', telLiveLat: 'Latency avg / p95', telLiveErrors: 'Errors',
+    telUsedOf: 'used {used} of {budget}', scaleDaily: 'Daily Tier-1 cost', scaleMonthly: 'Monthly cost',
+    scaleHuman: 'Human cases/day', scaleHours: 'Moderation hours saved/day', telActiveCfg: 'Active',
+    repSecTelemetry: 'Telemetry',
     modalPrivacyTitle: 'Data Protection & Privacy',
     modalPrivacyBody: '<p><strong>Zero-retention architecture.</strong> In this demo, Tier 0 runs in your browser and Tier 1 (if you run the local helper) processes text in memory; we do not store your file contents or reuse them to train models. SHIELD metrics are aggregated and anonymous.</p><ul><li><strong>No data server:</strong> what you upload in TRY is read locally (CSV/TSV/Parquet) and is never sent to our server; this demo has no data backend.</li><li><strong>Key protection:</strong> the Lyber key lives only in the local helper’s .env (127.0.0.1) and never reaches the browser.</li><li><strong>PII masking:</strong> phone numbers and emails are replaced with [PHONE] / [EMAIL] before Tier 1 if you enable the TRY toggle.</li><li><strong>Regulatory alignment:</strong> design aligned with GDPR (EU), Ecuador’s LOPDP, and Meta’s platform policies. Alignment by design — not a certification.</li></ul>',
     modalDeleteTitle: 'Data Deletion Request / Right to Erasure',
@@ -715,6 +816,7 @@ function applyLang(){
   renderTryReports();
   updateWellTimer();
   if(REPORT_BUILT) buildReport();
+  if(DATA.telemetry) renderTelemetry();
   const pf = $('#repPreparedFor'); if(pf) pf.placeholder = t('repPreparedForPh');
 }
 function applyPrefs(){ applyTheme(); applyLang(); }
@@ -739,6 +841,7 @@ async function init(){
   DATA.policy = await loadJSON('data/policy.json', null);
   DATA.sanctions = await loadJSON('data/sanctions.json', null);
   DATA.datacard = await loadJSON('data/datacard.json', null);
+  DATA.telemetry = await loadJSON('data/telemetry.json', null);
   renderShield(); renderQueueReview(); renderReceipt();
 }
 
@@ -750,6 +853,7 @@ document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{
   $('#screen-'+t.dataset.screen).classList.add('active');
   if(t.dataset.screen==='queue') renderQueueReview();
   if(t.dataset.screen==='try') checkHelper();
+  if(t.dataset.screen==='telemetry'){ ensureTelemetry(); } else stopTelemetryPoll();
 }));
 
 // ---- texto oculto ----
@@ -1815,6 +1919,13 @@ async function buildReport(){
     h += '</div>'; parts.push(h);
   }
   parts.push(`<div class="rpt-sec"><h2>${t('repLimits')}</h2><p>${escapeHtml(t('repLimitsBody'))}</p>${synthetic?`<p><b>⚠️ ${t('repSynthetic')}</b></p>`:''}</div>`);
+  if(secs.has('telemetry') && DATA.telemetry){
+    const tel = DATA.telemetry, mn = tel.main || {};
+    parts.push(`<div class="rpt-sec rpt-page"><h2>${t('repSecTelemetry')}</h2>` +
+      `<p><b>${t('telMsgs')}:</b> ${repNum(tel.test_rows)} (MEDIDO) · <b>${t('telCostTotal')}:</b> ${repMoney(tel.spend_total_usd)} (MEDIDO) · <b>${t('telCost1k')}:</b> $${Number(mn.cost_per_1k||0).toFixed(6)} (MEDIDO)</p>` +
+      `<p><b>${t('telTokensIn')}:</b> ${tel.tokens && tel.tokens.prompt!=null ? repNum(tel.tokens.prompt) : t('notRecorded')} · <b>${t('telTokensOut')}:</b> ${tel.tokens && tel.tokens.completion!=null ? repNum(tel.tokens.completion) : t('notRecorded')} · <b>${t('telLatency')}:</b> ${tel.latency_ms!=null ? tel.latency_ms : t('notRecorded')}</p>` +
+      `<p><b>${t('telDiscards')}:</b> ${tel.discarded_spans} · <b>${t('telQuarantine')}:</b> ${tel.quarantine} · <b>${t('telRetries')}:</b> ${tel.retries!=null?tel.retries:t('notRecorded')} · <b>${t('tel429')}:</b> ${tel.http429!=null?tel.http429:t('notRecorded')}</p></div>`);
+  }
   if(secs.has('annexes')){
     let h = `<div class="rpt-sec rpt-page"><h2>${t('repAnnexA')}</h2><table><thead><tr><th>ID</th><th>${t('rUser')}</th><th>${t('rCategory')}</th><th>${t('rSeverity')}</th><th>${t('rLevel')}</th><th>${t('clauseLbl')}</th><th>hash</th></tr></thead><tbody>`;
     rows.forEach((r,i)=>{ const u = userOf(r); const cl = policyClause(r.category);
@@ -1848,6 +1959,143 @@ const _pr = $('#printReportBtn'); if(_pr) _pr.addEventListener('click', ()=>{ do
 ['tplPctBtn','tplFullBtn','tplCustomBtn'].forEach((id,ix)=>{ const el=document.getElementById(id); if(el) el.addEventListener('click', ()=>applyTemplate(['pct','full','custom'][ix])); });
 document.querySelectorAll('#reportChecks input[data-sec]').forEach(cb=>{ if(cb.dataset.sec!=='limits') cb.addEventListener('change', ()=>{ const l=$('#tplModeLbl'); if(l) l.textContent = t('tplCustom'); updatePrintEnabled(); }); });
 applyTemplate('pct');
+
+// ---- P17 TELEMETRIA: tokens, costo y tiempo (MEDIDO/ESTIMADO/No registrado) ----
+let TEL_LIVE = null, TEL_POLL = null;
+function telTag(kind){
+  if(kind==='measured') return `<span class="badge">${LANG==='es'?'MEDIDO':'MEASURED'}</span>`;
+  if(kind==='estimated') return `<span class="badge">${LANG==='es'?'ESTIMADO':'ESTIMATED'}</span>`;
+  return `<span class="badge">${t('notRecorded')}</span>`;
+}
+function humanCostPerCase(){ const el = $('#humanCost'); const v = el ? parseFloat(el.value) : 0.16; return isNaN(v) ? 0.16 : v; }
+function humanMinutes(){ const el = $('#humanMin'); const v = el ? parseFloat(el.value) : 4; return isNaN(v) ? 4 : v; }
+function renderTelemetry(){
+  const tel = DATA.telemetry; if(!tel) return;
+  const mn = tel.main || {};
+  const tk = tel.tokens || {};
+  const cards = [
+    {val: repNum(tel.test_rows), lbl: t('telMsgs'), tag: 'measured'},
+    {val: repMoney(tel.spend_total_usd), lbl: t('telCostTotal'), tag: 'measured'},
+    {val: '$' + Number(mn.cost_per_1k||0).toFixed(6), lbl: t('telCost1k'), tag: 'measured'},
+    {val: tk.prompt!=null ? repNum(tk.prompt) : t('notRecorded'), lbl: t('telTokensIn'), tag: tk.prompt!=null ? 'measured' : 'none'},
+    {val: tk.completion!=null ? repNum(tk.completion) : t('notRecorded'), lbl: t('telTokensOut'), tag: tk.completion!=null ? 'measured' : 'none'},
+    {val: mn.coverage!=null ? (mn.coverage*100).toFixed(1)+'%' : '—', lbl: t('telEyesPct'), tag: 'measured'},
+    {val: tel.latency_ms!=null ? tel.latency_ms : t('notRecorded'), lbl: t('telLatency'), tag: tel.latency_ms!=null ? 'measured' : 'none'},
+  ];
+  const tc = $('#telCards');
+  if(tc) tc.innerHTML = cards.map(k=>`<div class="kpi accent"><div class="val">${k.val}</div><div class="lbl">${k.lbl} ${telTag(k.tag)}</div></div>`).join('');
+  // presupuesto (corrida horneada)
+  const bud = tel.budget_usd || 3, pct = bud ? Math.min(100, tel.spend_total_usd/bud*100) : 0;
+  const bb = $('#telBudgetBar'); if(bb){ bb.style.width = pct + '%'; bb.style.background = pct>=80 ? 'var(--danger)' : ''; }
+  const bt = $('#telBudgetText');
+  if(bt) bt.textContent = t('telUsedOf').replace('{used}', '$' + Number(tel.spend_total_usd||0).toFixed(2)).replace('{budget}', '$' + Number(bud).toFixed(2)) + ' (' + pct.toFixed(1) + '%)';
+  renderCostChart(); renderScale(); renderTelConfig(); renderTelQuality();
+}
+function renderCostChart(){
+  const tel = DATA.telemetry; if(!tel) return;
+  const humanCases = (tel.main && tel.main.escalated_human) || 0;
+  const humanEst = humanCases * humanCostPerCase();
+  const el = $('#telCostChart'); if(!el) return;
+  el.innerHTML = svgBars(t('costLevelTitle'), [
+    [levelLabel(0), 0],
+    [levelLabel(1) + ' $' + Number(tel.spend_total_usd||0).toFixed(6), tel.spend_total_usd || 0],
+    [levelLabel(2) + ' ESTIMADO $' + humanEst.toFixed(2), humanEst],
+  ]) + `<p class="note">${t('telSaveNote')}</p>`;
+}
+function renderScale(){
+  const tel = DATA.telemetry, mn = (tel && tel.main) || {};
+  const sl = $('#scaleRange'), out = $('#scaleOut'); if(!sl || !out) return;
+  const msgs = +sl.value;
+  const per1k = mn.cost_per_1k || 0;
+  const daily = msgs * per1k / 1000;
+  const human = msgs * (1 - (mn.coverage || 0));
+  const hours = msgs * (mn.coverage || 0) * humanMinutes() / 60;
+  out.innerHTML = `<b>${t('scaleLbl')}:</b> ${repNum(msgs)} · <b>${t('scaleDaily')}:</b> ${repMoney(daily)} · <b>${t('scaleMonthly')}:</b> ${repMoney(daily*30)} · <b>${t('scaleHuman')}:</b> ${repNum(Math.round(human))} · <b>${t('scaleHours')}:</b> ${hours.toFixed(1)} h <span class="badge">ESTIMADO</span>`;
+}
+function renderTelConfig(){
+  const tel = DATA.telemetry; if(!tel) return;
+  const th = $('#telCfgTable thead'), tb = $('#telCfgTable tbody'); if(!th || !tb) return;
+  th.innerHTML = `<tr><th>${t('thConfig')}</th><th>${t('thThr')}</th><th>${t('telCalls')}</th><th>${t('thCost')}</th><th>${t('telBatches')==='Lotes'?'$/1k':'$/1k'}</th><th>${t('thEsc')}</th><th>${t('kpiCov')}</th></tr>`;
+  tb.innerHTML = (tel.configs||[]).map(c=>`<tr${c.active?' style="background:var(--panel2);font-weight:700"':''}><td class="mono">${escapeHtml(c.config)}${c.active?` <span class="badge">${t('telActiveCfg')}</span>`:''}</td><td>${c.threshold}</td><td>${repNum(c.tier1_calls)}</td><td>$${Number(c.cost_usd||0).toFixed(6)}</td><td>$${Number(c.cost_per_1k||0).toFixed(6)}</td><td>${repNum(c.escalated_human)}</td><td>${(c.coverage*100).toFixed(1)}%</td></tr>`).join('');
+}
+function telQ(label, val){
+  const noReg = val == null;
+  return `<tr><td>${label}</td><td><b>${noReg ? t('notRecorded') : repNum(val)}</b> ${noReg ? '' : telTag('measured')}</td></tr>`;
+}
+function renderTelQuality(){
+  const tel = DATA.telemetry; if(!tel) return;
+  const el = $('#telQuality'); if(!el) return;
+  el.innerHTML = '<table><tbody>' +
+    telQ(t('telBatches'), tel.batches) +
+    telQ(t('telPerBatch') + ' ($)', tel.cost_per_batch_usd!=null ? Number(tel.cost_per_batch_usd).toFixed(6) : null) +
+    telQ(t('telDiscards'), tel.discarded_spans) +
+    telQ(t('telQuarantine'), tel.quarantine) +
+    telQ(t('telRetries'), tel.retries) +
+    telQ(t('tel429'), tel.http429) +
+    telQ(t('telFailed'), tel.failed_batches) +
+    '</tbody></table>';
+}
+async function ensureTelemetry(){
+  if(!DATA.telemetry){ try{ DATA.telemetry = await loadJSON('data/telemetry.json', null); }catch(e){} }
+  renderTelemetry();
+  startTelemetryPoll();
+}
+async function pollTelemetry(){
+  try{
+    const c = new AbortController(); const to = setTimeout(()=>c.abort(), 1800);
+    const r = await fetch('http://127.0.0.1:8765/telemetry', {signal:c.signal}); clearTimeout(to);
+    if(!r.ok) throw new Error('bad');
+    TEL_LIVE = await r.json();
+  }catch(e){ TEL_LIVE = null; }
+  renderTelemetryLive();
+}
+function renderTelemetryLive(){
+  const off = $('#telLiveOff'), on = $('#telLiveOn'); if(!off || !on) return;
+  if(!TEL_LIVE){ off.style.display = ''; on.style.display = 'none'; return; }
+  off.style.display = 'none'; on.style.display = '';
+  const L = TEL_LIVE;
+  const cards = [
+    {val: L.calls, lbl: t('telLiveCalls')},
+    {val: repNum(L.prompt_tokens||0), lbl: t('telTokensIn')},
+    {val: repNum(L.completion_tokens||0), lbl: t('telTokensOut')},
+    {val: repMoney(L.cost_usd||0), lbl: t('telLiveCost')},
+    {val: L.latency_avg_ms!=null ? Math.round(L.latency_avg_ms) + ' ms' : t('notRecorded'), lbl: t('telLiveLat')},
+    {val: `${L.errors||0} (429: ${L.h429||0})`, lbl: t('telLiveErrors')},
+  ];
+  const lc = $('#telLiveCards');
+  if(lc) lc.innerHTML = cards.map(k=>`<div class="kpi accent"><div class="val">${k.val}</div><div class="lbl">${k.lbl} ${telTag('measured')}</div></div>`).join('');
+  const pct = L.budget_usd ? Math.min(100, (L.cost_usd||0)/L.budget_usd*100) : 0;
+  const bar = $('#telLiveBar'); if(bar){ bar.style.width = pct + '%'; bar.style.background = pct>=80 ? 'var(--danger)' : ''; }
+  const bt = $('#telLiveBudgetText');
+  if(bt) bt.textContent = t('telUsedOf').replace('{used}', '$' + Number(L.cost_usd||0).toFixed(2)).replace('{budget}', '$' + Number(L.budget_usd||3).toFixed(2)) + ' (' + pct.toFixed(1) + '%)';
+}
+function startTelemetryPoll(){ stopTelemetryPoll(); pollTelemetry(); TEL_POLL = setInterval(pollTelemetry, 2000); }
+function stopTelemetryPoll(){ if(TEL_POLL){ clearInterval(TEL_POLL); TEL_POLL = null; } }
+async function exportTelemetry(){
+  const payload = {generated_at: new Date().toISOString(), version: 'HAZMAT·SHIELD demo 1.0 (P17)',
+    tariff: (DATA.telemetry||{}).tariff || null, telemetry: DATA.telemetry || null, live: TEL_LIVE || null};
+  const hash = await sha256Hex(JSON.stringify(payload));
+  download('hazmat_telemetria.json', JSON.stringify({...payload, sha256: hash}, null, 2), 'application/json');
+}
+function telPrintHtml(){
+  const tel = DATA.telemetry || {}, mn = tel.main || {}, tk = tel.tokens || {};
+  const row = (k,v)=>`<tr><td><b>${k}</b></td><td>${v}</td></tr>`;
+  return `<h1>${t('telTitle')}</h1><p>${escapeHtml(new Date().toLocaleString(repLocale()))} · HAZMAT·SHIELD demo 1.0 (P17)</p>` +
+    '<table><tbody>' +
+    row(t('telMsgs'), repNum(tel.test_rows||0) + ' (MEDIDO)') +
+    row(t('telCostTotal'), repMoney(tel.spend_total_usd) + ' (MEDIDO)') +
+    row(t('telCost1k'), '$' + Number(mn.cost_per_1k||0).toFixed(6) + ' (MEDIDO)') +
+    row(t('telTokensIn'), tk.prompt!=null ? repNum(tk.prompt)+' (MEDIDO)' : t('notRecorded')) +
+    row(t('telTokensOut'), tk.completion!=null ? repNum(tk.completion)+' (MEDIDO)' : t('notRecorded')) +
+    row(t('telLatency'), tel.latency_ms!=null ? tel.latency_ms : t('notRecorded')) +
+    '</tbody></table><p>' + escapeHtml(t(tel.budget_usd ? 'budgetNote' : 'budgetNote')) + '</p>';
+}
+const _hc = $('#humanCost'), _hm = $('#humanMin'), _scr = $('#scaleRange');
+if(_hc) _hc.addEventListener('input', ()=>{ renderCostChart(); renderScale(); });
+if(_hm) _hm.addEventListener('input', ()=>{ renderScale(); });
+if(_scr) _scr.addEventListener('input', renderScale);
+const _te = $('#telExportBtn'); if(_te) _te.addEventListener('click', exportTelemetry);
+const _tp = $('#telPrintBtn'); if(_tp) _tp.addEventListener('click', ()=>{ const cp = $('#certPrint'); if(cp) cp.innerHTML = telPrintHtml(); document.body.dataset.printKind = 'cert'; window.print(); document.body.dataset.printKind = ''; });
 
 applyPrefs();
 init();

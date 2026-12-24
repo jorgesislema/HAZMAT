@@ -11,13 +11,14 @@ Endpoints:
   POST /classify  {items:[{id,text}]} -> {results:[{id,categoria,severidad,span,clausula,cost_usd}], spent_usd}
 Presupuesto: si el gasto acumulado + estimado supera BUDGET_USD, responde 429.
 """
-import json, os, re, threading, urllib.request, urllib.error
+import json, os, re, threading, time, urllib.request, urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST, PORT = "127.0.0.1", 8765
 EST_PER_ROW = 8.4e-06  # promedio observado en P10 (0.181827 / 21708)
 LOCK = threading.Lock()
 SPENT = 0.0
+TEL = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "errors": 0, "h429": 0, "latencies": []}
 
 SYSTEM_PROMPT = (
     "Eres un moderador de contenido en un sistema de triage por niveles. Recibes un arreglo de "
@@ -73,8 +74,10 @@ def call_lyber(items):
     req = urllib.request.Request(BASE_URL, data=json.dumps(payload).encode("utf-8"),
                                  headers={"Authorization": f"Bearer {API_KEY}", "Content-Type": "application/json"},
                                  method="POST")
+    t0 = time.perf_counter()
     with urllib.request.urlopen(req, timeout=120) as resp:
         data = json.loads(resp.read().decode("utf-8"))
+    latency_ms = round((time.perf_counter() - t0) * 1000, 1)
     usage = data.get("usage", {}) or {}
     cost = (usage.get("prompt_tokens", 0) * 0.04 + usage.get("completion_tokens", 0) * 0.15) / 1_000_000.0
     content = data["choices"][0]["message"]["content"]
@@ -85,7 +88,7 @@ def call_lyber(items):
     for it in parsed if isinstance(parsed, list) else []:
         out.append({"id": it.get("id"), "categoria": norm_cat(it.get("categoria")),
                     "severidad": it.get("severidad"), "span": it.get("span"), "clausula": it.get("clausula", "")})
-    return out, cost
+    return out, cost, int(usage.get("prompt_tokens", 0) or 0), int(usage.get("completion_tokens", 0) or 0), latency_ms
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -104,6 +107,15 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.rstrip("/") == "/health":
             self._send(200, {"ok": True, "model": MODEL, "budget_usd": BUDGET, "spent_usd": round(SPENT, 6), "has_key": bool(API_KEY)})
+        elif self.path.rstrip("/") == "/telemetry":
+            lat = sorted(TEL["latencies"])
+            def pct(q): return round(lat[min(len(lat)-1, int(q*len(lat)))], 1) if lat else None
+            self._send(200, {"calls": TEL["calls"], "prompt_tokens": TEL["prompt_tokens"],
+                             "completion_tokens": TEL["completion_tokens"], "cost_usd": round(SPENT, 6),
+                             "spent_usd": round(SPENT, 6), "budget_usd": BUDGET, "model": MODEL,
+                             "errors": TEL["errors"], "h429": TEL["h429"],
+                             "latency_avg_ms": round(sum(lat)/len(lat), 1) if lat else None,
+                             "latency_p95_ms": pct(0.95) if lat else None, "has_key": bool(API_KEY)})
         else:
             self._send(404, {"error": "not found"})
     def do_POST(self):
@@ -125,16 +137,24 @@ class H(BaseHTTPRequestHandler):
                 if SPENT + est > BUDGET:
                     return self._send(429, {"error": "budget exceeded", "spent_usd": round(SPENT, 6), "budget_usd": BUDGET})
             try:
-                results, cost = call_lyber(items)
+                results, cost, ptok, ctok, lat_ms = call_lyber(items)
             except urllib.error.HTTPError as e:
+                with LOCK:
+                    TEL["errors"] += 1
+                    if e.code == 429: TEL["h429"] += 1
                 return self._send(502, {"error": f"Lyber HTTP {e.code}"})
             except Exception as e:
+                with LOCK: TEL["errors"] += 1
                 return self._send(502, {"error": f"Lyber error: {str(e)[:160]}"})
-            with LOCK: SPENT += cost
+            with LOCK:
+                SPENT += cost
+                TEL["calls"] += 1; TEL["prompt_tokens"] += ptok; TEL["completion_tokens"] += ctok; TEL["latencies"].append(lat_ms)
             # costo por fila aproximado (reparto uniforme del costo del lote)
             per = cost / max(1, len(items))
             for r in results: r["cost_usd"] = round(per, 8)
-            return self._send(200, {"results": results, "cost_usd": round(cost, 6), "spent_usd": round(SPENT, 6)})
+            return self._send(200, {"results": results, "cost_usd": round(cost, 6), "spent_usd": round(SPENT, 6),
+                                    "prompt_tokens": ptok, "completion_tokens": ctok, "latency_ms": lat_ms,
+                                    "batch_size": len(items)})
         self._send(404, {"error": "not found"})
 
 if __name__ == "__main__":

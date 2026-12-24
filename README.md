@@ -118,6 +118,9 @@ contains no message text:
 
 ![Report](demo/screens/informe.png)
 
+Telemetry (tokens, cost and time, each figure labelled MEASURED / ESTIMATED / not recorded)
+is itself part of the product — see the TELEMETRY screen and `demo/screens/telemetria.png`.
+
 The label taxonomy, crosswalk, severity scale, and quality gates are documented in [`codebook.md`](codebook.md).
 
 ---
